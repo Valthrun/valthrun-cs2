@@ -45,6 +45,9 @@ pub struct StatePawnInfo {
     pub team_id: u8,
 
     pub player_health: i32,
+    pub player_armor: i32,
+    pub player_has_helmet: bool,
+    pub player_is_spotted: bool,
     pub player_has_defuser: bool,
     pub player_has_bomb: bool,
     pub player_name: Option<String>,
@@ -79,6 +82,8 @@ impl State for StatePawnInfo {
             .context("player pawn nullptr")?;
 
         let player_health = player_pawn.m_iHealth()?;
+        let player_armor = player_pawn.m_ArmorValue()?;
+        let player_is_spotted = player_pawn.m_entitySpottedState()?.m_bSpotted()?;
 
         let controller_handle = player_pawn.m_hController()?;
         let current_controller = entities.entity_from_handle(&controller_handle);
@@ -98,12 +103,13 @@ impl State for StatePawnInfo {
             None
         };
 
-        let player_has_defuser = player_pawn
+        let player_item_services = player_pawn
             .m_pItemServices()?
             .value_reference(memory.view_arc())
             .context("m_pItemServices nullptr")?
-            .cast::<dyn CCSPlayer_ItemServices>()
-            .m_bHasDefuser()?;
+            .cast::<dyn CCSPlayer_ItemServices>();
+        let player_has_defuser = player_item_services.m_bHasDefuser()?;
+        let player_has_helmet = player_item_services.m_bHasHelmet()?;
 
         let weapon_services = player_pawn
             .m_pWeaponServices()?
@@ -209,6 +215,9 @@ impl State for StatePawnInfo {
             player_has_defuser,
             player_has_bomb,
             player_health,
+            player_armor,
+            player_has_helmet,
+            player_is_spotted,
             weapon: WeaponId::from_id(weapon_type).unwrap_or(WeaponId::Unknown),
             weapon_current_ammo,
             weapon_reserve_ammo,
