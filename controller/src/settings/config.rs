@@ -44,6 +44,9 @@ fn bool_false() -> bool {
 fn default_u32<const V: u32>() -> u32 {
     V
 }
+fn default_state_interval_ms() -> u32 {
+    8
+}
 fn default_i32<const V: i32>() -> i32 {
     V
 }
@@ -274,6 +277,17 @@ pub struct AppSettings {
     #[serde(default = "bool_false")]
     pub render_debug_window: bool,
 
+    #[serde(default = "bool_false")]
+    pub vsync: bool,
+
+    /// `0` = unlimited.
+    #[serde(default)]
+    pub fps_limit: u32,
+
+    /// Game state refresh interval in ms. `0` refreshes every frame.
+    #[serde(default = "default_state_interval_ms")]
+    pub state_interval_ms: u32,
+
     #[serde(default = "bool_true")]
     pub metrics: bool,
 
@@ -356,4 +370,37 @@ pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
 
     log::debug!("Saved app config.");
     Ok(())
+}
+
+#[cfg(test)]
+mod test {
+    use super::AppSettings;
+
+    #[test]
+    fn config_without_vsync_still_loads() {
+        // Why: configs written before the option existed must keep loading.
+        let settings: AppSettings = serde_yaml::from_str("").unwrap();
+        assert!(!settings.vsync);
+
+        let settings: AppSettings = serde_yaml::from_str("vsync: true").unwrap();
+        assert!(settings.vsync);
+    }
+
+    #[test]
+    fn config_without_fps_limit_defaults_to_unlimited() {
+        let settings: AppSettings = serde_yaml::from_str("").unwrap();
+        assert_eq!(settings.fps_limit, 0);
+
+        let settings: AppSettings = serde_yaml::from_str("fps_limit: 144").unwrap();
+        assert_eq!(settings.fps_limit, 144);
+    }
+
+    #[test]
+    fn config_without_state_interval_defaults_to_8ms() {
+        let settings: AppSettings = serde_yaml::from_str("").unwrap();
+        assert_eq!(settings.state_interval_ms, 8);
+
+        let settings: AppSettings = serde_yaml::from_str("state_interval_ms: 0").unwrap();
+        assert_eq!(settings.state_interval_ms, 0);
+    }
 }

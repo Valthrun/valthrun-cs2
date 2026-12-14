@@ -167,6 +167,9 @@ pub struct Application {
     pub settings_ui: RefCell<SettingsUI>,
     pub settings_screen_capture_changed: AtomicBool,
     pub settings_render_debug_window_changed: AtomicBool,
+    pub settings_vsync_changed: AtomicBool,
+
+    pub last_game_state_update: Option<Instant>,
 }
 
 impl Application {
@@ -221,6 +224,12 @@ impl Application {
             controller.toggle_debug_overlay(settings.render_debug_window);
         }
 
+        if self.settings_vsync_changed.swap(false, Ordering::Relaxed) {
+            controller.set_vsync(self.settings().vsync);
+        }
+
+        controller.set_fps_limit(self.settings().fps_limit);
+
         Ok(())
     }
 
@@ -254,9 +263,25 @@ impl Application {
             *self.settings_key_warning_visible.borrow_mut() = true;
         }
 
-        self.app_state.invalidate_states();
+        // Perf: bounds must track window changes every frame and cost nothing.
         if let Ok(mut view_controller) = self.app_state.resolve_mut::<ViewController>(()) {
             view_controller.update_screen_bounds(mint::Vector2::from_slice(&ui.io().display_size));
+        }
+
+        // Perf: state reads dominate frame time, so refresh them on the configured interval.
+        // Why: enhancements still run each frame or their toggle hotkeys miss the key press.
+        let refresh_interval = Duration::from_millis(u64::from(self.settings().state_interval_ms));
+        if self
+            .last_game_state_update
+            .map_or(true, |last| last.elapsed() >= refresh_interval)
+        {
+            self.last_game_state_update = Some(Instant::now());
+
+            self.app_state.invalidate_states();
+
+            let read_calls = self.cs2.ke_interface.total_read_calls();
+            self.frame_read_calls = read_calls - self.last_total_read_calls;
+            self.last_total_read_calls = read_calls;
         }
 
         let update_context = UpdateContext {
@@ -270,10 +295,6 @@ impl Application {
             let mut enhancement = enhancement.borrow_mut();
             enhancement.update(&update_context)?;
         }
-
-        let read_calls = self.cs2.ke_interface.total_read_calls();
-        self.frame_read_calls = read_calls - self.last_total_read_calls;
-        self.last_total_read_calls = read_calls;
 
         Ok(())
     }
@@ -615,9 +636,11 @@ fn real_main(args: &AppArgs) -> anyhow::Result<()> {
 
         settings_dirty: false,
         settings_ui: RefCell::new(SettingsUI::new()),
-        /* set the screen capture visibility at the beginning of the first update */
+        // Why: the first update applies the visibility setting.
         settings_screen_capture_changed: AtomicBool::new(true),
         settings_render_debug_window_changed: AtomicBool::new(true),
+        settings_vsync_changed: AtomicBool::new(true),
+        last_game_state_update: None,
     };
     let app = Rc::new(RefCell::new(app));
 
