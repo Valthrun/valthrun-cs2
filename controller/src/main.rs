@@ -67,7 +67,22 @@ use tokio::runtime;
 use utils::show_critical_error;
 use utils_state::StateRegistry;
 use view::ViewController;
-use windows::Win32::UI::Shell::IsUserAnAdmin;
+use windows::Win32::{
+    System::Threading::{
+        GetCurrentProcess,
+        GetCurrentThread,
+        ProcessPowerThrottling,
+        SetPriorityClass,
+        SetProcessInformation,
+        SetThreadPriority,
+        ABOVE_NORMAL_PRIORITY_CLASS,
+        PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        PROCESS_POWER_THROTTLING_STATE,
+        THREAD_PRIORITY_ABOVE_NORMAL,
+    },
+    UI::Shell::IsUserAnAdmin,
+};
 
 use crate::{
     enhancements::{
@@ -473,6 +488,38 @@ fn real_main(args: &AppArgs) -> anyhow::Result<()> {
     if unsafe { IsUserAnAdmin().as_bool() } {
         log::warn!("{}", obfstr!("Please do not run this as administrator!"));
         log::warn!("{}", obfstr!("Running the controller as administrator might cause failures with your graphic drivers."));
+    }
+
+    // Perf: outrank the game so a busy CS2 cannot starve the overlay thread. The
+    // overlay sleeps between frames, so this only costs a few ms while it draws.
+    unsafe {
+        let process = GetCurrentProcess();
+
+        let process_set = SetPriorityClass(process, ABOVE_NORMAL_PRIORITY_CLASS).is_ok();
+        let thread_set =
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL).is_ok();
+
+        // Why: Windows can put a process without a foreground window into efficiency
+        // mode, which caps its clock. Clear that so the overlay is not throttled.
+        let throttling = PROCESS_POWER_THROTTLING_STATE {
+            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            StateMask: 0,
+        };
+        let ecoqos_cleared = SetProcessInformation(
+            process,
+            ProcessPowerThrottling,
+            &throttling as *const _ as *const std::ffi::c_void,
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        )
+        .is_ok();
+
+        log::info!(
+            "Overlay priority above normal (process: {}, thread: {}, ecoqos off: {})",
+            process_set,
+            thread_set,
+            ecoqos_cleared
+        );
     }
 
     let settings = load_app_settings()?;
