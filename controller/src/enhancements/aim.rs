@@ -10,7 +10,10 @@ use overlay::UnicodeTextRenderer;
 use raw_struct::Reference;
 
 use super::Enhancement;
-use crate::settings::AppSettings;
+use crate::settings::{
+    AppSettings,
+    AIM_ASSIST_RECOIL_MIN_BULLETS_MAX,
+};
 
 pub struct AntiAimPunsh {
     mouse_sensitivity: Reference<dyn ConVar>,
@@ -51,7 +54,9 @@ impl Enhancement for AntiAimPunsh {
             .value_reference(memory.view_arc())
             .context("nullptr")?;
 
-        let min_bullets = settings.aim_assist_recoil_min_bullets.clamp(1, 20) as i32;
+        let min_bullets = settings
+            .aim_assist_recoil_min_bullets
+            .clamp(1, AIM_ASSIST_RECOIL_MIN_BULLETS_MAX) as i32;
         if local_pawn.m_iShotsFired()? <= min_bullets {
             self.mouse_adjustment_x = 0;
             self.mouse_adjustment_y = 0;
