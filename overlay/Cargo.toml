@@ -27,16 +27,13 @@ windows = { version = "0.48.0", features = [
 ] }
 obfstr = { workspace = true }
 imgui-rs-vulkan-renderer = "1.16.0"
-raw-window-handle = "0.5.2"
 ash = { version = "0.38", default-features = false, features = [
     "loaded",
 ] }
 ash-window = "0.13.0"
-nalgebra = { workspace = true }
 libloading = "0.8.3"
 ttf-parser = "0.25.0"
 mint = { workspace = true }
-glow = "0.16.0"
 glutin = "0.32.1"
 imgui-glow-renderer = "0.13.0"
 winit = { version = "0.30.5", features = ["rwh_06"] }

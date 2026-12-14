@@ -145,7 +145,7 @@ impl RenderBackend for VulkanRenderBackend {
         let next_image_result = unsafe {
             self.swapchain.loader.acquire_next_image(
                 self.swapchain.khr,
-                std::u64::MAX,
+                u64::MAX,
                 frame_data.semaphore_image_available,
                 vk::Fence::null(),
             )
