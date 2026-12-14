@@ -359,7 +359,9 @@ impl Application {
             .position_pivot([0.5, 0.5])
             .build(|| {
                 ui.text("We detected you pressed the \"INSERT\" key.");
-                ui.text("If you meant to open the Valthrun Overlay please use the \"PAUSE\" key.");
+                ui.text(obfstr!(
+                    "If you meant to open the Valthrun Overlay please use the \"PAUSE\" key."
+                ));
                 ui.dummy([0.0, 2.5]);
                 ui.separator();
                 ui.dummy([0.0, 2.5]);
