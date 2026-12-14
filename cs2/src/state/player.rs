@@ -45,6 +45,7 @@ pub struct StatePawnInfo {
     pub team_id: u8,
 
     pub player_health: i32,
+    // Kept for the radar payload; the controller itself does not display them.
     pub player_armor: i32,
     pub player_has_helmet: bool,
     pub player_is_spotted: bool,
