@@ -31,7 +31,6 @@ impl TextWithShadowDrawList for DrawListMut<'_> {
 
 pub trait TextWithShadowUi {
     fn text_with_shadow(&self, text: &str);
-    fn text_colored_with_shadow(&self, color: impl Into<ImColor32>, text: &str);
 }
 
 impl TextWithShadowUi for imgui::Ui {
@@ -43,23 +42,6 @@ impl TextWithShadowUi for imgui::Ui {
 
         self.set_cursor_pos(pos);
         self.text(text);
-    }
-
-    fn text_colored_with_shadow(&self, color: impl Into<ImColor32>, text: &str) {
-        let pos = self.cursor_pos();
-        let color = color.into();
-        let color_vec = [
-            color.r as f32 / 255.0,
-            color.g as f32 / 255.0,
-            color.b as f32 / 255.0,
-            color.a as f32 / 255.0,
-        ];
-
-        self.set_cursor_pos([pos[0] + TEXT_SHADOW_OFFSET, pos[1] + TEXT_SHADOW_OFFSET]);
-        self.text_colored(TEXT_SHADOW_COLOR, text);
-
-        self.set_cursor_pos(pos);
-        self.text_colored(color_vec, text);
     }
 }
 
@@ -109,45 +91,22 @@ impl UnicodeTextWithShadowUi for imgui::Ui {
 }
 
 pub trait ImguiUiEx {
-    fn set_cursor_pos_x(&self, pos: f32);
-
     #[allow(unused)]
     fn set_cursor_pos_y(&self, pos: f32);
 }
 
 impl ImguiUiEx for imgui::Ui {
-    fn set_cursor_pos_x(&self, pos: f32) {
-        unsafe { imgui::sys::igSetCursorPosX(pos) };
-    }
-
     fn set_cursor_pos_y(&self, pos: f32) {
         unsafe { imgui::sys::igSetCursorPosY(pos) };
     }
 }
 
 pub trait ImGuiKey {
-    fn button_key(&self, label: &str, key: &mut HotKey, size: [f32; 2]) -> bool;
     fn button_key_optional(&self, label: &str, key: &mut Option<HotKey>, size: [f32; 2]) -> bool;
     fn button_key_ignore_mouse_left(&self, label: &str, key: &mut HotKey, size: [f32; 2]) -> bool;
-    fn button_key_optional_ignore_mouse_left(
-        &self,
-        label: &str,
-        key: &mut Option<HotKey>,
-        size: [f32; 2],
-    ) -> bool;
 }
 
 impl ImGuiKey for imgui::Ui {
-    fn button_key(&self, label: &str, key: &mut HotKey, size: [f32; 2]) -> bool {
-        let mut key_opt = Some(key.clone());
-        if hotkey::render_button_key(self, label, &mut key_opt, size, false, false) {
-            *key = key_opt.unwrap();
-            true
-        } else {
-            false
-        }
-    }
-
     fn button_key_optional(&self, label: &str, key: &mut Option<HotKey>, size: [f32; 2]) -> bool {
         hotkey::render_button_key(self, label, key, size, true, false)
     }
@@ -160,15 +119,6 @@ impl ImGuiKey for imgui::Ui {
         } else {
             false
         }
-    }
-
-    fn button_key_optional_ignore_mouse_left(
-        &self,
-        label: &str,
-        key: &mut Option<HotKey>,
-        size: [f32; 2],
-    ) -> bool {
-        hotkey::render_button_key(self, label, key, size, true, true)
     }
 }
 
