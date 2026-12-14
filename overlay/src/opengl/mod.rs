@@ -77,7 +77,6 @@ impl OpenGLRenderBackend {
             .make_current(&surface)
             .expect("Failed to make OpenGL context current");
 
-        // Why: the DirectX backend also starts without waiting for the display.
         let _ = surface.set_swap_interval(&context, SwapInterval::DontWait);
 
         Ok(Self {

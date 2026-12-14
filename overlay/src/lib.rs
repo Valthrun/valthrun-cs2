@@ -231,8 +231,7 @@ pub struct System {
 }
 
 pub fn init(options: OverlayOptions) -> Result<System> {
-    // Why: the default timer resolution (~15.6ms) rounds WaitUntil deadlines up to 60 Hz.
-    // Perf: 1ms resolution lets the frame limiter hit its target.
+    // 1ms timer resolution, or WaitUntil rounds up to the ~15.6ms default.
     let timer_result = unsafe { windows::Win32::Media::timeBeginPeriod(1) };
     log::info!("timeBeginPeriod(1) returned {}", timer_result);
 
@@ -297,7 +296,6 @@ pub fn init(options: OverlayOptions) -> Result<System> {
 
 const PERF_RECORDS: usize = 2048;
 
-// Debug: gaps above this are logged so a freeze reports where it happened.
 const STALL_THRESHOLD: Duration = Duration::from_millis(250);
 
 impl System {
@@ -354,13 +352,10 @@ impl System {
 
             match event {
                 Event::AboutToWait => {
-                    // Bug: a redraw request can be lost while the window is unfocused or occluded.
-                    // WaitUntil wakes at the deadline and retries instead of blocking forever.
                     let now = Instant::now();
                     if now >= next_frame && now >= next_request {
                         window.request_redraw();
 
-                        // Perf: rate limit the retries, or a lost paint spins the loop at full CPU.
                         next_request = if runtime_controller.frame_interval.is_zero() {
                             now
                         } else {
@@ -368,7 +363,6 @@ impl System {
                         };
                     }
 
-                    // Sleep until the frame is due, or until the next request slot while one is pending.
                     let wake = if now >= next_frame {
                         next_frame.max(next_request)
                     } else {
@@ -381,16 +375,13 @@ impl System {
                     event: WindowEvent::RedrawRequested,
                     ..
                 } => {
-                    // Safety: a re-entrant paint would re-enter the update closure and abort
-                    // on the app RefCell borrow. Dropping it is harmless.
+                    // A re-entrant paint would abort on the app RefCell borrow.
                     if runtime_controller.in_frame {
                         return;
                     }
 
                     let now = Instant::now();
 
-                    // Perf: limit here, not on the redraw request. Windows delivers extra
-                    // paints that would otherwise render a frame for free.
                     if now < next_frame {
                         return;
                     }
@@ -516,7 +507,6 @@ impl System {
                     runtime_controller.frame_rendered();
                     perf.finish("render");
 
-                    // Debug: only fires on slow frames, once per second at most.
                     let total = now.elapsed();
                     if total > Duration::from_millis(25)
                         && last_slow_log.elapsed() >= Duration::from_secs(1)
@@ -557,7 +547,6 @@ pub struct SystemRuntimeController {
     vsync: bool,
     pending_vsync: Option<bool>,
 
-    /// `Duration::ZERO` disables the limit.
     frame_interval: Duration,
     in_frame: bool,
 
@@ -614,12 +603,10 @@ impl SystemRuntimeController {
         self.debug_overlay_shown = visible;
     }
 
-    /// Applied at the start of the next frame.
     pub fn set_vsync(&mut self, enabled: bool) {
         self.pending_vsync = Some(enabled);
     }
 
-    /// `0` disables the limit.
     pub fn set_fps_limit(&mut self, limit: u32) {
         self.frame_interval = if limit == 0 {
             Duration::ZERO

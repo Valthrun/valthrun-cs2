@@ -343,6 +343,13 @@ impl SettingsUI {
                         }
 
                         ui.checkbox("Simple Recoil Helper", &mut settings.aim_assist_recoil);
+
+                        if settings.aim_assist_recoil {
+                            ui.set_next_item_width(150.0);
+                            ui.slider_config(obfstr!("Starts after N shots"), 1, 20)
+                                .display_format("%d")
+                                .build(&mut settings.aim_assist_recoil_min_bullets);
+                        }
                     }
 
                     if let Some(_) = ui.tab_item("Web Radar") {
