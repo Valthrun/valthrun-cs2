@@ -90,17 +90,6 @@ impl UnicodeTextWithShadowUi for imgui::Ui {
     }
 }
 
-pub trait ImguiUiEx {
-    #[allow(unused)]
-    fn set_cursor_pos_y(&self, pos: f32);
-}
-
-impl ImguiUiEx for imgui::Ui {
-    fn set_cursor_pos_y(&self, pos: f32) {
-        unsafe { imgui::sys::igSetCursorPosY(pos) };
-    }
-}
-
 pub trait ImGuiKey {
     fn button_key_optional(&self, label: &str, key: &mut Option<HotKey>, size: [f32; 2]) -> bool;
     fn button_key_ignore_mouse_left(&self, label: &str, key: &mut HotKey, size: [f32; 2]) -> bool;

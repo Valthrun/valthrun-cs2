@@ -324,6 +324,7 @@ impl System {
 
         let mut last_frame = Instant::now();
         let mut next_frame = Instant::now();
+        let mut next_request = Instant::now();
         let mut last_slow_log = Instant::now();
 
         let mut runtime_controller = SystemRuntimeController {
@@ -355,10 +356,25 @@ impl System {
                 Event::AboutToWait => {
                     // Bug: a redraw request can be lost while the window is unfocused or occluded.
                     // WaitUntil wakes at the deadline and retries instead of blocking forever.
-                    if Instant::now() >= next_frame {
+                    let now = Instant::now();
+                    if now >= next_frame && now >= next_request {
                         window.request_redraw();
+
+                        // Perf: rate limit the retries, or a lost paint spins the loop at full CPU.
+                        next_request = if runtime_controller.frame_interval.is_zero() {
+                            now
+                        } else {
+                            now + runtime_controller.frame_interval
+                        };
                     }
-                    event_loop.set_control_flow(ControlFlow::WaitUntil(next_frame));
+
+                    // Sleep until the frame is due, or until the next request slot while one is pending.
+                    let wake = if now >= next_frame {
+                        next_frame.max(next_request)
+                    } else {
+                        next_frame
+                    };
+                    event_loop.set_control_flow(ControlFlow::WaitUntil(wake));
                 }
 
                 Event::WindowEvent {
@@ -383,7 +399,10 @@ impl System {
 
                     perf.begin();
                     let frame_gap = now.duration_since(last_frame);
-                    if frame_gap > STALL_THRESHOLD {
+                    if frame_gap > STALL_THRESHOLD
+                        && last_slow_log.elapsed() >= Duration::from_secs(1)
+                    {
+                        last_slow_log = Instant::now();
                         log::warn!("Frame gap of {}ms before this frame", frame_gap.as_millis());
                     }
                     runtime_controller

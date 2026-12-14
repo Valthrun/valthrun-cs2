@@ -173,9 +173,7 @@ impl DirectXRenderBackend {
                 Quality: 0,
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            // Perf: a second buffer lets the runtime pipeline the copy into the
-            // redirection surface instead of serialising it with our frame.
-            BufferCount: 2,
+            BufferCount: 1,
             OutputWindow: hwnd,
             Windowed: windows::Win32::Foundation::TRUE,
             SwapEffect: DXGI_SWAP_EFFECT_DISCARD,
@@ -865,10 +863,14 @@ impl RenderBackend for DirectXRenderBackend {
         if let Some(swap_chain) = &self.swap_chain {
             unsafe {
                 // Perf: bitblt present copies the back buffer into the DWM redirection surface
-                // and sleeps on the compositor while the game owns the GPU. DO_NOT_WAIT drops
-                // the frame instead, so a busy game cannot stall the overlay thread.
-                let present_result =
-                    swap_chain.Present(self.sync_interval, DXGI_PRESENT_DO_NOT_WAIT);
+                // and sleeps on the compositor while the game owns the GPU. Without vsync we ask
+                // it to drop the frame instead; with vsync the wait is the point.
+                let present_flags = if self.sync_interval == 0 {
+                    DXGI_PRESENT_DO_NOT_WAIT
+                } else {
+                    0
+                };
+                let present_result = swap_chain.Present(self.sync_interval, present_flags);
                 if present_result.is_err() {
                     let error_code = present_result.0;
                     if error_code == DXGI_ERROR_WAS_STILL_DRAWING.0 {
