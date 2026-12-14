@@ -278,13 +278,10 @@ impl Application {
             *self.settings_key_warning_visible.borrow_mut() = true;
         }
 
-        // Perf: bounds must track window changes every frame and cost nothing.
         if let Ok(mut view_controller) = self.app_state.resolve_mut::<ViewController>(()) {
             view_controller.update_screen_bounds(mint::Vector2::from_slice(&ui.io().display_size));
         }
 
-        // Perf: state reads dominate frame time, so refresh them on the configured interval.
-        // Why: enhancements still run each frame or their toggle hotkeys miss the key press.
         let refresh_interval = Duration::from_millis(u64::from(self.settings().state_interval_ms));
         if self
             .last_game_state_update
@@ -490,8 +487,6 @@ fn real_main(args: &AppArgs) -> anyhow::Result<()> {
         log::warn!("{}", obfstr!("Running the controller as administrator might cause failures with your graphic drivers."));
     }
 
-    // Perf: outrank the game so a busy CS2 cannot starve the overlay thread. The
-    // overlay sleeps between frames, so this only costs a few ms while it draws.
     unsafe {
         let process = GetCurrentProcess();
 
@@ -499,8 +494,6 @@ fn real_main(args: &AppArgs) -> anyhow::Result<()> {
         let thread_set =
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL).is_ok();
 
-        // Why: Windows can put a process without a foreground window into efficiency
-        // mode, which caps its clock. Clear that so the overlay is not throttled.
         let throttling = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
@@ -683,7 +676,6 @@ fn real_main(args: &AppArgs) -> anyhow::Result<()> {
 
         settings_dirty: false,
         settings_ui: RefCell::new(SettingsUI::new()),
-        // Why: the first update applies the visibility setting.
         settings_screen_capture_changed: AtomicBool::new(true),
         settings_render_debug_window_changed: AtomicBool::new(true),
         settings_vsync_changed: AtomicBool::new(true),

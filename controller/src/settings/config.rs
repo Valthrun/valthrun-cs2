@@ -1,12 +1,14 @@
 use std::{
     collections::{
         BTreeMap,
+        BTreeSet,
         HashMap,
     },
     fs::File,
     io::{
-        BufReader,
         BufWriter,
+        ErrorKind,
+        Write,
     },
     path::PathBuf,
     sync::atomic::{
@@ -46,9 +48,6 @@ fn default_u32<const V: u32>() -> u32 {
 }
 fn default_state_interval_ms() -> u32 {
     8
-}
-fn default_i32<const V: i32>() -> i32 {
-    V
 }
 fn default_usize<const V: usize>() -> usize {
     V
@@ -241,9 +240,6 @@ pub struct AppSettings {
     #[serde(default = "bool_true")]
     pub valthrun_watermark: bool,
 
-    #[serde(default = "default_i32::<16364>")]
-    pub mouse_x_360: i32,
-
     #[serde(default = "default_trigger_bot_mode")]
     pub trigger_bot_mode: KeyToggleMode,
 
@@ -280,11 +276,9 @@ pub struct AppSettings {
     #[serde(default = "bool_false")]
     pub vsync: bool,
 
-    /// `0` = unlimited.
     #[serde(default)]
     pub fps_limit: u32,
 
-    /// Game state refresh interval in ms. `0` refreshes every frame.
     #[serde(default = "default_state_interval_ms")]
     pub state_interval_ms: u32,
 
@@ -322,30 +316,74 @@ pub fn get_settings_path() -> anyhow::Result<PathBuf> {
     Ok(base_dir.join("config.yaml"))
 }
 
+fn top_level_keys(value: &serde_yaml::Value) -> Option<BTreeSet<String>> {
+    let serde_yaml::Value::Mapping(mapping) = value else {
+        return None;
+    };
+
+    Some(
+        mapping
+            .keys()
+            .filter_map(|key| key.as_str().map(str::to_owned))
+            .collect(),
+    )
+}
+
+// Compare keys rather than text: map_spots is a HashMap with a per process order.
+fn config_is_outdated(raw: &str, settings: &AppSettings) -> bool {
+    let file = serde_yaml::from_str::<serde_yaml::Value>(raw)
+        .ok()
+        .as_ref()
+        .and_then(top_level_keys);
+    let current = serde_yaml::to_value(settings)
+        .ok()
+        .as_ref()
+        .and_then(top_level_keys);
+
+    match (file, current) {
+        (Some(file), Some(current)) => file != current,
+        _ => true,
+    }
+}
+
 pub fn load_app_settings() -> anyhow::Result<AppSettings> {
     let config_path = get_settings_path()?;
-    if !config_path.is_file() {
-        log::info!(
-            "App config file {} does not exist.",
-            config_path.to_string_lossy()
-        );
-        log::info!("Using default config.");
-        let config: AppSettings =
-            serde_yaml::from_str("").context("failed to parse empty config")?;
 
-        return Ok(config);
+    let raw = match std::fs::read_to_string(&config_path) {
+        Ok(raw) => raw,
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            log::info!(
+                "App config file {} does not exist.",
+                config_path.to_string_lossy()
+            );
+            log::info!("Using default config.");
+
+            let config: AppSettings =
+                serde_yaml::from_str("").context("failed to parse empty config")?;
+
+            return Ok(config);
+        }
+        Err(error) => {
+            return Err(error).with_context(|| {
+                format!(
+                    "failed to open app config at {}",
+                    config_path.to_string_lossy()
+                )
+            })
+        }
+    };
+
+    let config: AppSettings = serde_yaml::from_str(&raw).context("failed to parse app config")?;
+
+    if config_is_outdated(&raw, &config) {
+        match save_app_settings(&config) {
+            Ok(()) => log::info!(
+                "Updated the app config at {} to the current schema",
+                config_path.to_string_lossy()
+            ),
+            Err(error) => log::warn!("Failed to update the app config: {}", error),
+        }
     }
-
-    let config = File::open(&config_path).with_context(|| {
-        format!(
-            "failed to open app config at {}",
-            config_path.to_string_lossy()
-        )
-    })?;
-    let mut config = BufReader::new(config);
-
-    let config: AppSettings =
-        serde_yaml::from_reader(&mut config).context("failed to parse app config")?;
 
     log::info!("Loaded app config from {}", config_path.to_string_lossy());
     Ok(config)
@@ -353,20 +391,35 @@ pub fn load_app_settings() -> anyhow::Result<AppSettings> {
 
 pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
     let config_path = get_settings_path()?;
+    let temp_path = config_path.with_extension("yaml.tmp");
+
     let config = File::options()
         .create(true)
         .truncate(true)
         .write(true)
-        .open(&config_path)
+        .open(&temp_path)
         .with_context(|| {
             format!(
                 "failed to open app config at {}",
-                config_path.to_string_lossy()
+                temp_path.to_string_lossy()
             )
         })?;
     let mut config = BufWriter::new(config);
 
     serde_yaml::to_writer(&mut config, settings).context("failed to serialize config")?;
+    config.flush().context("failed to flush app config")?;
+    config
+        .get_ref()
+        .sync_all()
+        .context("failed to sync app config")?;
+    drop(config);
+
+    std::fs::rename(&temp_path, &config_path).with_context(|| {
+        format!(
+            "failed to replace app config at {}",
+            config_path.to_string_lossy()
+        )
+    })?;
 
     log::debug!("Saved app config.");
     Ok(())
@@ -374,11 +427,13 @@ pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod test {
-    use super::AppSettings;
+    use super::{
+        config_is_outdated,
+        AppSettings,
+    };
 
     #[test]
     fn config_without_vsync_still_loads() {
-        // Why: configs written before the option existed must keep loading.
         let settings: AppSettings = serde_yaml::from_str("").unwrap();
         assert!(!settings.vsync);
 
@@ -402,5 +457,17 @@ mod test {
 
         let settings: AppSettings = serde_yaml::from_str("state_interval_ms: 0").unwrap();
         assert_eq!(settings.state_interval_ms, 0);
+    }
+
+    #[test]
+    fn a_config_with_unknown_keys_still_loads_and_is_outdated() {
+        let defaults: AppSettings = serde_yaml::from_str("").unwrap();
+        let current = serde_yaml::to_string(&defaults).unwrap();
+        assert!(!config_is_outdated(&current, &defaults));
+        assert!(config_is_outdated("", &defaults));
+
+        let legacy = format!("{current}unknown_option: 1\n");
+        let settings: AppSettings = serde_yaml::from_str(&legacy).unwrap();
+        assert!(config_is_outdated(&legacy, &settings));
     }
 }

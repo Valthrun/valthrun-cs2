@@ -51,20 +51,33 @@ impl Enhancement for AntiAimPunsh {
             .value_reference(memory.view_arc())
             .context("nullptr")?;
 
-        if local_pawn.m_iShotsFired()? <= 1 {
+        let min_bullets = settings.aim_assist_recoil_min_bullets.clamp(1, 20) as i32;
+        if local_pawn.m_iShotsFired()? <= min_bullets {
             self.mouse_adjustment_x = 0;
             self.mouse_adjustment_y = 0;
             return Ok(());
         }
 
         let mouse_sensitivity = self.mouse_sensitivity.fl_value()?;
-        let punch_angle = nalgebra::Vector4::from_row_slice(&local_pawn.m_aimPunchAngle()?) * 2.0;
+
+        if !mouse_sensitivity.is_finite() || mouse_sensitivity <= 0.0 {
+            return Ok(());
+        }
+
+        let punch_angle = local_pawn.m_aimPunchAngle()?;
+        if !punch_angle.iter().all(|value| value.is_finite()) {
+            self.mouse_adjustment_x = 0;
+            self.mouse_adjustment_y = 0;
+            return Ok(());
+        }
+
+        let punch_angle = nalgebra::Vector4::from_row_slice(&punch_angle) * 2.0;
 
         let mouse_x = (punch_angle.y / (mouse_sensitivity * 0.022)).round() as i32;
         let mouse_y = (punch_angle.x / (mouse_sensitivity * 0.022)).round() as i32;
 
-        let delta_x = mouse_x - self.mouse_adjustment_x;
-        let delta_y = mouse_y - self.mouse_adjustment_y;
+        let delta_x = mouse_x.saturating_sub(self.mouse_adjustment_x);
+        let delta_y = mouse_y.saturating_sub(self.mouse_adjustment_y);
 
         if delta_x != 0 || delta_y != 0 {
             ctx.cs2.send_mouse_state(&[MouseState {

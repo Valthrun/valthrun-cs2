@@ -112,7 +112,7 @@ impl StateEntityList {
     ) -> Option<Ptr64<T>> {
         let entity_index = handle.get_entity_index();
         self.identity_from_index(entity_index)
-            .map(|entity| entity.entity_ptr().unwrap())
+            .and_then(|entity| entity.entity_ptr().ok())
     }
 
     pub fn entities_of_class(

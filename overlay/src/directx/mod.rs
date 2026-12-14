@@ -862,9 +862,7 @@ impl RenderBackend for DirectXRenderBackend {
 
         if let Some(swap_chain) = &self.swap_chain {
             unsafe {
-                // Perf: bitblt present copies the back buffer into the DWM redirection surface
-                // and sleeps on the compositor while the game owns the GPU. Without vsync we ask
-                // it to drop the frame instead; with vsync the wait is the point.
+                // Without vsync, drop the frame instead of sleeping on the compositor.
                 let present_flags = if self.sync_interval == 0 {
                     DXGI_PRESENT_DO_NOT_WAIT
                 } else {
@@ -874,7 +872,7 @@ impl RenderBackend for DirectXRenderBackend {
                 if present_result.is_err() {
                     let error_code = present_result.0;
                     if error_code == DXGI_ERROR_WAS_STILL_DRAWING.0 {
-                        // Perf: compositor busy, frame skipped.
+                        // Compositor busy, skip the frame.
                     } else if error_code == DXGI_ERROR_INVALID_CALL.0 {
                         self.dirty_swap_chain = true;
                     } else if error_code == DXGI_ERROR_DEVICE_RESET.0 {
