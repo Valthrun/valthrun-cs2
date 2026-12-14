@@ -434,6 +434,8 @@ fn save_app_settings_to(config_path: &Path, settings: &AppSettings) -> anyhow::R
 
 #[cfg(test)]
 mod test {
+    use obfstr::obfstr;
+
     use super::{
         config_is_outdated,
         save_app_settings_to,
@@ -481,7 +483,7 @@ mod test {
 
     #[test]
     fn a_saved_config_reads_back_and_leaves_no_temp_file() {
-        let dir = std::env::temp_dir().join("valthrun-config-test");
+        let dir = std::env::temp_dir().join(obfstr!("valthrun-config-test"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
