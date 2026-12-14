@@ -1,5 +1,4 @@
-import { Settings as IconSettings } from "@mui/icons-material";
-import { Box, ButtonBase, Divider, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import * as React from "react";
 import Logo from "../../../assets/radarctlogo.svg";
 import { useAppDispatch, useAppSelector } from "../../../state";
@@ -17,87 +16,64 @@ export const SessionHeader = React.memo(() => {
     const playerCount = useRadarState(React.useCallback(state => state.players?.length ?? 0, []));
     const currentMap = useCurrentMap();
 
-    const mapLabel = currentMap?.displayName ?? (worldName.includes("empty") ? "No map" : worldName);
+    const mapLabel = currentMap?.displayName ?? (worldName.includes("empty") ? "no map" : worldName);
 
     return (
         <Box
             component="header"
             sx={{
-                height: 54,
+                height: 40,
                 flexShrink: 0,
                 zIndex: 5,
 
                 display: "flex",
                 alignItems: "center",
-                gap: 1.5,
-                px: 2,
+                gap: 1.25,
+                px: 1.5,
 
                 borderBottom: "1px solid",
                 borderColor: "divider",
-                backgroundColor: "rgba(10, 11, 15, .72)",
-                backdropFilter: "blur(14px)",
+                backgroundColor: "#070b08",
             }}
         >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Logo width={22} height={22} />
-                <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: ".1em" }}>
-                    VALTHRUN
-                    <Box component="span" sx={{ color: "text.secondary", ml: .75 }}>RADAR</Box>
+                <Logo width={18} height={18} />
+                <Typography sx={{ fontSize: 11.5, fontWeight: 700, letterSpacing: ".06em", color: "primary.main" }}>
+                    valthrun
+                    <Box component="span" sx={{ color: "text.secondary" }}>::radar</Box>
                 </Typography>
             </Box>
 
             {!hideMapTitle && (
-                <Box
+                <Typography
                     sx={{
                         display: { xs: "none", sm: "block" },
-                        ml: .5,
-                        px: 1.1,
-                        py: .35,
-                        borderRadius: 0,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        color: "text.secondary",
                         fontSize: 10.5,
-                        fontWeight: 700,
-                        letterSpacing: ".08em",
-                        textTransform: "uppercase",
+                        color: "text.secondary",
                         whiteSpace: "nowrap",
                     }}
                 >
-                    {mapLabel}
-                </Box>
+                    [ {mapLabel} ]
+                </Typography>
             )}
 
             <Box sx={{ flex: 1 }} />
 
-            <Box
-                sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: .25,
-                    p: .35,
-                    borderRadius: 0,
-                    border: "1px solid",
-                    borderColor: "divider",
-                    backgroundColor: "rgba(255, 255, 255, .035)",
-                }}
-            >
-                <Box sx={{ display: "flex", alignItems: "center", gap: .6, pl: 1, pr: .75 }}>
-                    <Box
-                        sx={{
-                            width: 6,
-                            height: 6,
-                            borderRadius: 0,
-                            backgroundColor: kUiTokens.live,
-                            boxShadow: `0 0 8px ${kUiTokens.live}`,
-                        }}
-                    />
-                    <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 10.5 }}>
-                        Live
-                    </Typography>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+                <Box
+                    component="span"
+                    sx={{
+                        color: kUiTokens.live,
+                        fontSize: 10.5,
+                        mr: 0.75,
+                        "&::before": {
+                            content: '"● "',
+                            textShadow: `0 0 6px ${kUiTokens.live}`,
+                        },
+                    }}
+                >
+                    live
                 </Box>
-
-                <Divider orientation="vertical" flexItem sx={{ my: .5 }} />
 
                 <HeaderTab
                     active={showPlayerList && !settingsOpen}
@@ -105,15 +81,14 @@ export const SessionHeader = React.memo(() => {
                         ? dispatch(updateRadarSettings({ dialogOpen: false, showPlayerList: true }))
                         : dispatch(updateRadarSettings({ showPlayerList: !showPlayerList }))}
                 >
-                    Players <Box component="span" sx={{ color: "text.secondary", ml: .4 }}>{playerCount}</Box>
+                    players {playerCount}
                 </HeaderTab>
 
                 <HeaderTab
                     active={settingsOpen}
                     onClick={() => dispatch(updateRadarSettings({ dialogOpen: !settingsOpen }))}
                 >
-                    <IconSettings sx={{ fontSize: 14 }} />
-                    Settings
+                    settings
                 </HeaderTab>
             </Box>
         </Box>
@@ -129,19 +104,15 @@ const HeaderTab = React.memo((props: {
         <ButtonBase
             onClick={props.onClick}
             sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: .5,
-                px: 1.1,
-                py: .6,
+                px: 0.75,
+                py: 0.5,
                 borderRadius: 0,
-
-                fontSize: 11,
-                fontWeight: 600,
-                color: props.active ? "text.primary" : "text.secondary",
-                backgroundColor: props.active ? "rgba(255, 255, 255, .10)" : "transparent",
-                transition: "background-color 120ms ease, color 120ms ease",
-                "&:hover": { backgroundColor: "rgba(255, 255, 255, .07)" },
+                fontFamily: "inherit",
+                fontSize: 10.5,
+                color: props.active ? "primary.main" : "text.secondary",
+                "&:hover": { color: "primary.main" },
+                "&::before": { content: '"["', mr: 0.4, opacity: props.active ? 1 : 0.5 },
+                "&::after": { content: '"]"', ml: 0.4, opacity: props.active ? 1 : 0.5 },
             }}
         >
             {props.children}

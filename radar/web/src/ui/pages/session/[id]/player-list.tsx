@@ -60,8 +60,6 @@ const TeamList = React.memo((props: { teamId: number, players: RadarPlayer[] }) 
                 borderColor: "var(--panel-border)",
                 ...(isCt ? { borderRight: `2px solid ${color}` } : { borderLeft: `2px solid ${color}` }),
                 backgroundColor: "var(--panel-bg)",
-                backdropFilter: "blur(12px)",
-                boxShadow: "0 12px 32px rgba(0, 0, 0, .35)",
                 overflow: "hidden auto",
             }}
         >
@@ -76,7 +74,7 @@ const TeamList = React.memo((props: { teamId: number, players: RadarPlayer[] }) 
                     borderColor: "divider",
                 }}
             >
-                {isCt ? `CT · ${players.length}` : `T · ${players.length}`}
+                {isCt ? `[ CT / ${players.length} ]` : `[ T / ${players.length} ]`}
             </Typography>
             {players.map(player => (
                 <PlayerRow
@@ -154,7 +152,7 @@ const NameMoneyLine = React.memo((props: { playerName: string, money: string | n
             {money !== null && (
                 <Typography
                     variant="caption"
-                    sx={{ fontWeight: "bold", color: "#7ee787", whiteSpace: "nowrap" }}
+                    sx={{ fontWeight: "bold", color: "primary.main", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}
                 >
                     {money}
                 </Typography>

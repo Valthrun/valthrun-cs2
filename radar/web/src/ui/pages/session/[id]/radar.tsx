@@ -22,7 +22,7 @@ import { grenadeRenderPriority, isFireEffect, isSmokeEffect } from "./grenade-vi
 import { healthColor } from "./player-view-model";
 import { buildRadarCssVariables, kGrenadeRadiusWorld } from "./radar-css";
 import { useRadarState } from "./use-radar-state";
-import { kSettingsPanelLane } from "../../../theme";
+import { kSettingsPanelLane, kUiTokens } from "../../../theme";
 import ZoomControl from "../../../components/radar/zoom-control";
 
 const kGrenadeLineColor: Record<RadarGrenadeKind, string> = {
@@ -69,7 +69,8 @@ const CenteredOverlay = (props: { children: React.ReactNode }) => (
 );
 
 const StatusText = (props: { color: string, children: React.ReactNode }) => (
-    <Typography variant={"h5"} sx={{ alignSelf: "center", color: props.color }}>
+    <Typography variant={"h5"} sx={{ alignSelf: "center", color: props.color, fontSize: 13, fontWeight: 500 }}>
+        <Box component="span" sx={{ color: "primary.main", mr: 1 }}>&gt;</Box>
         {props.children}
     </Typography>
 );
@@ -133,8 +134,8 @@ export const RadarRenderer = React.memo(() => {
 
                 p: padding,
 
-                "--panel-bg": highContrast ? "rgba(8, 9, 12, .94)" : "rgba(16, 18, 23, .78)",
-                "--panel-border": highContrast ? "rgba(255, 255, 255, .24)" : "rgba(255, 255, 255, .09)",
+                "--panel-bg": highContrast ? kUiTokens.panelBgContrast : kUiTokens.panelBg,
+                "--panel-border": highContrast ? kUiTokens.panelBorderContrast : kUiTokens.panelBorder,
                 "--update-interval": reduceMotion ? "0ms" : "50ms",
             }}
         >
@@ -186,8 +187,7 @@ export const RadarRenderer = React.memo(() => {
                         borderColor: "var(--panel-border)",
                         borderRadius: 0,
                         backgroundColor: "var(--panel-bg)",
-                        backdropFilter: "blur(10px)",
-                        p: 1.5,
+                        p: 1.25,
 
                         minHeight: "1em",
                         width: "15em",
@@ -836,12 +836,16 @@ export const MapIconPawn = (props: MapIconPawnProps) => {
                     }}
                 >
                     <Typography
+                        component="span"
                         sx={{
-                            fontSize: 10.5,
+                            display: "inline-block",
+                            px: 0.45,
+                            py: 0.1,
+                            fontSize: 10,
                             lineHeight: 1.1,
                             fontWeight: 600,
-                            color: "#fff",
-                            textShadow: "0 1px 3px #000, 0 0 2px #000",
+                            color: "#d7f5de",
+                            backgroundColor: "rgba(5, 8, 6, .72)",
                         }}
                     >
                         {name}
@@ -862,6 +866,9 @@ export const MapIconPawn = (props: MapIconPawnProps) => {
                         display: "flex",
                         alignItems: "center",
                         gap: .25,
+                        px: 0.35,
+                        py: 0.1,
+                        backgroundColor: "rgba(5, 8, 6, .72)",
 
                         pointerEvents: "none",
                         opacity: .9,
@@ -1331,8 +1338,8 @@ const DisplayStatistics = React.memo((props: { statistics: UpdateStatistics }) =
     const maxTime = history.reduce((max, current) => Math.max(max, current), history[0]);
     return (
         <React.Fragment>
-            <Typography>Update time: {average.toFixed(0)}ms ({Math.round(1000 / average)} ups)</Typography>
-            <Typography>Max time: {maxTime.toFixed(0)}ms</Typography>
+            <Typography variant="caption">update {average.toFixed(0)}ms / {Math.round(1000 / average)} ups</Typography>
+            <Typography variant="caption">max {maxTime.toFixed(0)}ms</Typography>
         </React.Fragment>
     )
 });

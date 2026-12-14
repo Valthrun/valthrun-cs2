@@ -2,6 +2,7 @@ import { Box, Button, TextField, Typography } from "@mui/material";
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import Logo from "../../../assets/radarctlogo.svg";
+import { kUiTokens } from "../../theme";
 
 export default React.memo(() => {
     const navigate = useNavigate();
@@ -26,47 +27,48 @@ export default React.memo(() => {
         >
             <Box
                 sx={{
-                    width: 340,
+                    width: 380,
                     maxWidth: "100%",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 2,
-                    p: 3,
+                    gap: 1.5,
+                    p: 2.5,
 
                     borderRadius: 0,
                     border: "1px solid",
-                    borderColor: "divider",
-                    backgroundColor: "rgba(16, 18, 23, .72)",
-                    backdropFilter: "blur(16px)",
-                    boxShadow: "0 24px 64px rgba(0, 0, 0, .45)",
+                    borderColor: kUiTokens.panelBorder,
+                    backgroundColor: "#070b08",
                 }}
             >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-                    <Logo width={34} height={34} />
+                    <Logo width={28} height={28} />
                     <Box>
-                        <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: ".1em" }}>
-                            VALTHRUN
-                            <Box component="span" sx={{ color: "text.secondary", ml: .75 }}>RADAR</Box>
+                        <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: ".06em", color: "primary.main" }}>
+                            valthrun
+                            <Box component="span" sx={{ color: "text.secondary" }}>::radar</Box>
                         </Typography>
                         <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                            External radar viewer
+                            external radar viewer
                         </Typography>
                     </Box>
                 </Box>
 
-                <Typography variant="h5">Connect to a session</Typography>
+                <Typography sx={{ fontSize: 11.5, color: "text.secondary", mt: 0.5 }}>
+                    $ connect --session
+                </Typography>
 
                 <TextField
                     value={sessionId}
                     onChange={event => setSessionId(event.target.value)}
                     onKeyDown={event => event.key === "Enter" && connect()}
-                    placeholder="Session ID"
+                    placeholder="session id"
                     size="small"
                     fullWidth
+                    autoFocus
                 />
 
-                <Button variant="contained" onClick={connect} disabled={sessionId === ""} fullWidth>
-                    Connect
+                <Button variant="contained" onClick={connect} disabled={sessionId === ""} fullWidth sx={{ fontSize: 11 }}>
+                    [ connect ]
                 </Button>
             </Box>
         </Box>

@@ -1,4 +1,4 @@
-import { Close as IconClose, RestartAlt as IconReset } from "@mui/icons-material";
+import { RestartAlt as IconReset } from "@mui/icons-material";
 import {
     Box,
     Button,
@@ -14,7 +14,7 @@ import { MuiColorInput } from "mui-color-input";
 import * as React from "react";
 import { useAppDispatch, useAppSelector } from "../../../../state";
 import { kDefaultRadarSettings, RadarSettingsState, updateRadarSettings } from "../../../../state/radar-settings";
-import { kSettingsPanelWidth } from "../../../theme";
+import { kSettingsPanelWidth, kUiTokens } from "../../../theme";
 import { useCurrentMap } from "./radar";
 
 export default React.memo(() => {
@@ -45,7 +45,7 @@ export default React.memo(() => {
         <Box
             sx={{
                 position: "fixed",
-                top: 66,
+                top: 52,
                 right: 12,
                 bottom: 12,
                 width: kSettingsPanelWidth,
@@ -56,10 +56,8 @@ export default React.memo(() => {
 
                 borderRadius: 0,
                 border: "1px solid",
-                borderColor: highContrast ? "rgba(255, 255, 255, .24)" : "rgba(255, 255, 255, .09)",
-                backgroundColor: highContrast ? "rgba(8, 9, 12, .94)" : "rgba(16, 18, 23, .78)",
-                backdropFilter: "blur(16px)",
-                boxShadow: "0 18px 48px rgba(0, 0, 0, .5)",
+                borderColor: highContrast ? kUiTokens.panelBorderContrast : kUiTokens.panelBorder,
+                backgroundColor: highContrast ? kUiTokens.panelBgContrast : kUiTokens.panelBg,
                 overflow: "hidden",
 
                 "@media (max-width: 720px)": {
@@ -68,14 +66,17 @@ export default React.memo(() => {
                 },
             }}
         >
-            <Box sx={{ display: "flex", alignItems: "center", px: 1.5, py: 1, borderBottom: "1px solid", borderColor: "divider" }}>
-                <Typography variant="subtitle1">Settings</Typography>
+            <Box sx={{ display: "flex", alignItems: "center", px: 1.5, py: 0.9, borderBottom: "1px solid", borderColor: "divider" }}>
+                <Typography variant="subtitle1" sx={{ color: "primary.main" }}>
+                    [ settings ]
+                </Typography>
                 <IconButton
                     size="small"
-                    sx={{ ml: "auto" }}
+                    title="Close settings"
+                    sx={{ ml: "auto", fontSize: 11 }}
                     onClick={() => dispatch(updateRadarSettings({ dialogOpen: false }))}
                 >
-                    <IconClose fontSize="inherit" />
+                    [x]
                 </IconButton>
             </Box>
 
@@ -206,15 +207,15 @@ export default React.memo(() => {
                 </Section>
             </Box>
 
-            <Box sx={{ p: 1.5, borderTop: "1px solid", borderColor: "divider" }}>
+            <Box sx={{ p: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
                 <Button
                     fullWidth
                     size="small"
                     variant="outlined"
-                    startIcon={<IconReset />}
+                    sx={{ fontSize: 10.5 }}
                     onClick={() => dispatch(updateRadarSettings({ ...kDefaultRadarSettings, dialogOpen: true }))}
                 >
-                    Reset settings
+                    [ reset settings ]
                 </Button>
             </Box>
         </Box>
@@ -224,8 +225,8 @@ export default React.memo(() => {
 const Section = React.memo((props: { title: string; children: React.ReactNode }) => {
     return (
         <Box sx={{ display: "flex", flexDirection: "column", flexShrink: 0, gap: .25 }}>
-            <Typography variant="subtitle2" sx={{ color: "text.secondary", mb: .25 }}>
-                {props.title}
+            <Typography variant="subtitle2" sx={{ color: "primary.main", opacity: .72, mb: .25 }}>
+                [ {props.title} ]
             </Typography>
             {props.children}
         </Box>
@@ -245,33 +246,11 @@ type KeysMatching<T extends object, V> = {
 }[keyof T];
 
 const kUncheckedBox = (
-    <Box sx={{ width: 14, height: 14, border: "1.5px solid rgba(255, 255, 255, .3)", borderRadius: 0 }} />
+    <Box component="span" sx={{ width: 18, fontSize: 11, lineHeight: 1, color: "text.secondary" }}>[ ]</Box>
 );
 
 const kCheckedBox = (
-    <Box
-        sx={{
-            width: 14,
-            height: 14,
-            border: "1.5px solid #7dd3fc",
-            backgroundColor: "#7dd3fc",
-            borderRadius: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-        }}
-    >
-        <Box
-            sx={{
-                width: 6,
-                height: 3,
-                borderLeft: "2px solid #0b0c10",
-                borderBottom: "2px solid #0b0c10",
-                borderRadius: 0,
-                transform: "rotate(-45deg) translateY(-1px)",
-            }}
-        />
-    </Box>
+    <Box component="span" sx={{ width: 18, fontSize: 11, lineHeight: 1, color: "primary.main" }}>[x]</Box>
 );
 
 const kUtilityLegend = [
@@ -333,7 +312,7 @@ const Toggle = React.memo((props: {
                 px: .5,
                 borderRadius: 0,
                 cursor: "pointer",
-                "&:hover": { backgroundColor: "rgba(255, 255, 255, .04)" },
+                "&:hover": { backgroundColor: "rgba(125, 249, 168, .05)" },
             }}
         >
             <Checkbox
