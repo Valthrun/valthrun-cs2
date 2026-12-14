@@ -1,4 +1,7 @@
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use clipboard::ClipboardSupport;
 use copypasta::ClipboardContext;
@@ -14,7 +17,10 @@ use imgui_winit_support::{
             Event,
             WindowEvent,
         },
-        event_loop::EventLoop,
+        event_loop::{
+            ControlFlow,
+            EventLoop,
+        },
         window::Window,
     },
     HiDpiMode,
@@ -196,6 +202,9 @@ pub struct OverlayOptions {
 
 pub trait RenderBackend {
     fn update_fonts_texture(&mut self, imgui: &mut imgui::Context);
+
+    fn set_vsync(&mut self, enabled: bool);
+
     fn render_frame(
         &mut self,
         perf: &mut PerfTracker,
@@ -222,6 +231,11 @@ pub struct System {
 }
 
 pub fn init(options: OverlayOptions) -> Result<System> {
+    // Why: the default timer resolution (~15.6ms) rounds WaitUntil deadlines up to 60 Hz.
+    // Perf: 1ms resolution lets the frame limiter hit its target.
+    let timer_result = unsafe { windows::Win32::Media::timeBeginPeriod(1) };
+    log::info!("timeBeginPeriod(1) returned {}", timer_result);
+
     let event_loop = EventLoop::new().unwrap();
     let target_hwnd = options.target.resolve_target_window()?;
     let mut target_rect = RECT::default();
@@ -283,6 +297,9 @@ pub fn init(options: OverlayOptions) -> Result<System> {
 
 const PERF_RECORDS: usize = 2048;
 
+// Debug: gaps above this are logged so a freeze reports where it happened.
+const STALL_THRESHOLD: Duration = Duration::from_millis(250);
+
 impl System {
     pub fn main_loop<U, R>(self, mut update: U, mut render: R) -> i32
     where
@@ -306,6 +323,8 @@ impl System {
         } = self;
 
         let mut last_frame = Instant::now();
+        let mut next_frame = Instant::now();
+        let mut last_slow_log = Instant::now();
 
         let mut runtime_controller = SystemRuntimeController {
             hwnd: overlay_hwnd,
@@ -318,6 +337,11 @@ impl System {
             mouse_input_system: MouseInputSystem::new(overlay_hwnd),
             window_tracker,
 
+            vsync: false,
+            pending_vsync: None,
+            frame_interval: Duration::ZERO,
+            in_frame: false,
+
             frame_count: 0,
             debug_overlay_shown: false,
         };
@@ -328,26 +352,48 @@ impl System {
             platform.handle_event(runtime_controller.imgui.io_mut(), &window, &event);
 
             match event {
-                // New frame
-                Event::NewEvents(_) => {
-                    perf.begin();
-                    let now = Instant::now();
-                    runtime_controller
-                        .imgui
-                        .io_mut()
-                        .update_delta_time(now - last_frame);
-                    last_frame = now;
-                }
-
                 Event::AboutToWait => {
-                    window.request_redraw();
+                    // Bug: a redraw request can be lost while the window is unfocused or occluded.
+                    // WaitUntil wakes at the deadline and retries instead of blocking forever.
+                    if Instant::now() >= next_frame {
+                        window.request_redraw();
+                    }
+                    event_loop.set_control_flow(ControlFlow::WaitUntil(next_frame));
                 }
 
                 Event::WindowEvent {
                     event: WindowEvent::RedrawRequested,
                     ..
                 } => {
+                    // Safety: a re-entrant paint would re-enter the update closure and abort
+                    // on the app RefCell borrow. Dropping it is harmless.
+                    if runtime_controller.in_frame {
+                        return;
+                    }
+
+                    let now = Instant::now();
+
+                    // Perf: limit here, not on the redraw request. Windows delivers extra
+                    // paints that would otherwise render a frame for free.
+                    if now < next_frame {
+                        return;
+                    }
+                    next_frame = now + runtime_controller.frame_interval;
+                    runtime_controller.in_frame = true;
+
+                    perf.begin();
+                    let frame_gap = now.duration_since(last_frame);
+                    if frame_gap > STALL_THRESHOLD {
+                        log::warn!("Frame gap of {}ms before this frame", frame_gap.as_millis());
+                    }
+                    runtime_controller
+                        .imgui
+                        .io_mut()
+                        .update_delta_time(now - last_frame);
+                    last_frame = now;
+
                     /* Update */
+                    let update_start = Instant::now();
                     {
                         if !runtime_controller.update_state(&window) {
                             event_loop.exit();
@@ -357,6 +403,11 @@ impl System {
                         if !update(&mut runtime_controller) {
                             event_loop.exit();
                             return;
+                        }
+
+                        if let Some(enabled) = runtime_controller.pending_vsync.take() {
+                            runtime_controller.vsync = enabled;
+                            renderer.set_vsync(enabled);
                         }
 
                         if runtime_controller.imgui_fonts.fetch_reset_flag_updated() {
@@ -376,8 +427,10 @@ impl System {
 
                         perf.mark("update");
                     }
+                    let update_time = update_start.elapsed();
 
                     /* Generate frame */
+                    let frame_start = Instant::now();
                     let draw_data = {
                         if let Err(error) =
                             platform.prepare_frame(runtime_controller.imgui.io_mut(), &window)
@@ -420,6 +473,12 @@ impl System {
                                     {
                                         perf.set_history_length(history_length);
                                     }
+                                    ui.same_line();
+                                    ui.text(if runtime_controller.vsync {
+                                        "VSync: on"
+                                    } else {
+                                        "VSync: off"
+                                    });
                                     perf.render(ui, ui.content_region_avail());
                                 });
                         }
@@ -428,12 +487,32 @@ impl System {
                         platform.prepare_render(ui, &window);
                         runtime_controller.imgui.render()
                     };
+                    let frame_time = frame_start.elapsed();
 
                     /* render */
+                    let present_start = Instant::now();
                     renderer.render_frame(&mut perf, &window, draw_data);
+                    let present_time = present_start.elapsed();
 
                     runtime_controller.frame_rendered();
                     perf.finish("render");
+
+                    // Debug: only fires on slow frames, once per second at most.
+                    let total = now.elapsed();
+                    if total > Duration::from_millis(25)
+                        && last_slow_log.elapsed() >= Duration::from_secs(1)
+                    {
+                        last_slow_log = Instant::now();
+                        log::warn!(
+                            "Slow frame {}ms: update {}ms, draw {}ms, present {}ms",
+                            total.as_millis(),
+                            update_time.as_millis(),
+                            frame_time.as_millis(),
+                            present_time.as_millis()
+                        );
+                    }
+
+                    runtime_controller.in_frame = false;
                 }
                 Event::WindowEvent {
                     event: WindowEvent::CloseRequested,
@@ -455,6 +534,13 @@ pub struct SystemRuntimeController {
     pub imgui_fonts: FontAtlasBuilder,
 
     debug_overlay_shown: bool,
+
+    vsync: bool,
+    pending_vsync: Option<bool>,
+
+    /// `Duration::ZERO` disables the limit.
+    frame_interval: Duration,
+    in_frame: bool,
 
     active_tracker: ActiveTracker,
     mouse_input_system: MouseInputSystem,
@@ -507,6 +593,20 @@ impl SystemRuntimeController {
 
     pub fn toggle_debug_overlay(&mut self, visible: bool) {
         self.debug_overlay_shown = visible;
+    }
+
+    /// Applied at the start of the next frame.
+    pub fn set_vsync(&mut self, enabled: bool) {
+        self.pending_vsync = Some(enabled);
+    }
+
+    /// `0` disables the limit.
+    pub fn set_fps_limit(&mut self, limit: u32) {
+        self.frame_interval = if limit == 0 {
+            Duration::ZERO
+        } else {
+            Duration::from_secs_f64(1.0 / limit as f64)
+        };
     }
 
     pub fn debug_overlay_shown(&self) -> bool {

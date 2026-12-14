@@ -5,10 +5,8 @@ use windows::{
             GetLastError,
             ERROR_INVALID_WINDOW_HANDLE,
             HWND,
-            LPARAM,
             POINT,
             RECT,
-            WPARAM,
         },
         Graphics::Gdi::ClientToScreen,
         UI::{
@@ -24,10 +22,8 @@ use windows::{
                 GetWindowRect,
                 GetWindowThreadProcessId,
                 MoveWindow,
-                SendMessageA,
                 SetWindowLongPtrA,
                 GWL_EXSTYLE,
-                WM_PAINT,
                 WS_EX_NOACTIVATE,
                 WS_EX_TRANSPARENT,
             },
@@ -179,14 +175,6 @@ impl WindowTracker {
                 rect.right - rect.left,
                 rect.bottom - rect.top,
                 false, // Don't do a complete repaint (may flicker)
-            );
-
-            // Request repaint, so we acknowledge the new bounds
-            SendMessageA(
-                self.overlay_hwnd,
-                WM_PAINT,
-                WPARAM::default(),
-                LPARAM::default(),
             );
         }
 

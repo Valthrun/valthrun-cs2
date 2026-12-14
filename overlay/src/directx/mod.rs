@@ -43,7 +43,7 @@ use windows::Win32::{
             D3D11_COMPARISON_ALWAYS,
             D3D11_CPU_ACCESS_FLAG,
             D3D11_CPU_ACCESS_WRITE,
-            D3D11_CREATE_DEVICE_FLAG,
+            D3D11_CREATE_DEVICE_SINGLETHREADED,
             D3D11_CULL_NONE,
             D3D11_FILL_SOLID,
             D3D11_FILTER_MIN_MAG_MIP_LINEAR,
@@ -78,6 +78,8 @@ use windows::Win32::{
             DXGI_ERROR_DEVICE_REMOVED,
             DXGI_ERROR_DEVICE_RESET,
             DXGI_ERROR_INVALID_CALL,
+            DXGI_ERROR_WAS_STILL_DRAWING,
+            DXGI_PRESENT_DO_NOT_WAIT,
             DXGI_SWAP_CHAIN_DESC,
             DXGI_SWAP_EFFECT_DISCARD,
             DXGI_USAGE_RENDER_TARGET_OUTPUT,
@@ -129,6 +131,7 @@ pub struct DirectXRenderBackend {
 
     window_size: (u32, u32),
     dirty_swap_chain: bool,
+    sync_interval: u32,
 }
 
 impl DirectXRenderBackend {
@@ -170,7 +173,9 @@ impl DirectXRenderBackend {
                 Quality: 0,
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            BufferCount: 1,
+            // Perf: a second buffer lets the runtime pipeline the copy into the
+            // redirection surface instead of serialising it with our frame.
+            BufferCount: 2,
             OutputWindow: hwnd,
             Windowed: windows::Win32::Foundation::TRUE,
             SwapEffect: DXGI_SWAP_EFFECT_DISCARD,
@@ -194,7 +199,7 @@ impl DirectXRenderBackend {
                 None,
                 *driver_type,
                 None,
-                D3D11_CREATE_DEVICE_FLAG(0),
+                D3D11_CREATE_DEVICE_SINGLETHREADED,
                 Some(&feature_levels),
                 D3D11_SDK_VERSION,
                 Some(&swap_chain_desc),
@@ -454,6 +459,7 @@ float4 main(PS_INPUT input) : SV_Target {
             constant_buffer,
             window_size,
             dirty_swap_chain: false,
+            sync_interval: 0,
         })
     }
 
@@ -591,6 +597,16 @@ float4 main(PS_INPUT input) : SV_Target {
 }
 
 impl RenderBackend for DirectXRenderBackend {
+    fn set_vsync(&mut self, enabled: bool) {
+        let interval = u32::from(enabled);
+        if self.sync_interval == interval {
+            return;
+        }
+
+        self.sync_interval = interval;
+        log::info!("Present sync interval set to {}", interval);
+    }
+
     fn update_fonts_texture(&mut self, imgui: &mut imgui::Context) {
         let fonts = imgui.fonts();
         fonts.tex_id = imgui::TextureId::from(usize::MAX);
@@ -848,10 +864,16 @@ impl RenderBackend for DirectXRenderBackend {
 
         if let Some(swap_chain) = &self.swap_chain {
             unsafe {
-                let present_result = swap_chain.Present(0, 0);
+                // Perf: bitblt present copies the back buffer into the DWM redirection surface
+                // and sleeps on the compositor while the game owns the GPU. DO_NOT_WAIT drops
+                // the frame instead, so a busy game cannot stall the overlay thread.
+                let present_result =
+                    swap_chain.Present(self.sync_interval, DXGI_PRESENT_DO_NOT_WAIT);
                 if present_result.is_err() {
                     let error_code = present_result.0;
-                    if error_code == DXGI_ERROR_INVALID_CALL.0 {
+                    if error_code == DXGI_ERROR_WAS_STILL_DRAWING.0 {
+                        // Perf: compositor busy, frame skipped.
+                    } else if error_code == DXGI_ERROR_INVALID_CALL.0 {
                         self.dirty_swap_chain = true;
                     } else if error_code == DXGI_ERROR_DEVICE_RESET.0 {
                         self.dirty_swap_chain = true;

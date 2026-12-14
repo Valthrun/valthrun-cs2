@@ -364,6 +364,20 @@ impl SettingsUI {
                         if ui.checkbox(obfstr!("Show render debug overlay"), &mut settings.render_debug_window) {
                             app.settings_render_debug_window_changed.store(true, Ordering::Relaxed);
                         }
+
+                        if ui.checkbox(obfstr!("VSync"), &mut settings.vsync) {
+                            app.settings_vsync_changed.store(true, Ordering::Relaxed);
+                        }
+
+                        ui.set_next_item_width(150.0);
+                        ui.slider_config(obfstr!("FPS limit (0 = unlimited)"), 0, 1000)
+                            .display_format("%d")
+                            .build(&mut settings.fps_limit);
+
+                        ui.set_next_item_width(150.0);
+                        ui.slider_config(obfstr!("State refresh (0 = every frame)"), 0, 100)
+                            .display_format("%dms")
+                            .build(&mut settings.state_interval_ms);
                     }
                 }
             });

@@ -83,6 +83,13 @@ impl VulkanRenderBackend {
 }
 
 impl RenderBackend for VulkanRenderBackend {
+    fn set_vsync(&mut self, enabled: bool) {
+        log::warn!(
+            "The Vulkan renderer cannot change vsync at runtime (requested: {})",
+            enabled
+        );
+    }
+
     fn update_fonts_texture(&mut self, imgui: &mut imgui::Context) {
         self.frame_data_index = self.frame_data_index.wrapping_add(1);
         let frame_data = &self.frame_data[self.frame_data_index % self.frame_data.len()];

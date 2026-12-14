@@ -15,6 +15,7 @@ use glutin::{
         GlSurface,
         Surface,
         SurfaceAttributesBuilder,
+        SwapInterval,
         WindowSurface,
     },
 };
@@ -40,6 +41,7 @@ pub struct OpenGLRenderBackend {
     surface: Surface<WindowSurface>,
     context: PossiblyCurrentContext,
     imgui_renderer: Option<AutoRenderer>,
+    vsync: bool,
 }
 
 impl OpenGLRenderBackend {
@@ -75,16 +77,40 @@ impl OpenGLRenderBackend {
             .make_current(&surface)
             .expect("Failed to make OpenGL context current");
 
+        // Why: the DirectX backend also starts without waiting for the display.
+        let _ = surface.set_swap_interval(&context, SwapInterval::DontWait);
+
         Ok(Self {
             surface: surface,
             context,
 
             imgui_renderer: None,
+            vsync: false,
         })
     }
 }
 
 impl RenderBackend for OpenGLRenderBackend {
+    fn set_vsync(&mut self, enabled: bool) {
+        if self.vsync == enabled {
+            return;
+        }
+
+        let interval = if enabled {
+            SwapInterval::Wait(NonZeroU32::new(1).unwrap())
+        } else {
+            SwapInterval::DontWait
+        };
+
+        match self.surface.set_swap_interval(&self.context, interval) {
+            Ok(()) => {
+                self.vsync = enabled;
+                log::info!("Swap interval set to {}", enabled);
+            }
+            Err(error) => log::warn!("Failed to change the swap interval: {}", error),
+        }
+    }
+
     fn render_frame(
         &mut self,
         _perf: &mut crate::PerfTracker,
