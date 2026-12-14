@@ -60,6 +60,7 @@ use crate::{
         EspHealthBar,
         EspPlayerSettings,
         EspTracePosition,
+        AIM_ASSIST_RECOIL_MIN_BULLETS_MAX,
     },
     utils::{
         ImGuiKey,
@@ -346,9 +347,13 @@ impl SettingsUI {
 
                         if settings.aim_assist_recoil {
                             ui.set_next_item_width(150.0);
-                            ui.slider_config(obfstr!("Starts after N shots"), 1, 20)
-                                .display_format("%d")
-                                .build(&mut settings.aim_assist_recoil_min_bullets);
+                            ui.slider_config(
+                                obfstr!("Starts after N shots"),
+                                1,
+                                AIM_ASSIST_RECOIL_MIN_BULLETS_MAX,
+                            )
+                            .display_format("%d")
+                            .build(&mut settings.aim_assist_recoil_min_bullets);
                         }
                     }
 

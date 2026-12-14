@@ -10,7 +10,10 @@ use std::{
         ErrorKind,
         Write,
     },
-    path::PathBuf,
+    path::{
+        Path,
+        PathBuf,
+    },
     sync::atomic::{
         AtomicUsize,
         Ordering,
@@ -208,6 +211,8 @@ pub struct GrenadeSettings {
 
 with_prefix!(serde_prefix_grenade_helper "grenade_helper");
 
+pub const AIM_ASSIST_RECOIL_MIN_BULLETS_MAX: u32 = 20;
+
 #[derive(Clone, Deserialize, Serialize)]
 pub struct AppSettings {
     #[serde(default = "default_key_settings")]
@@ -390,7 +395,10 @@ pub fn load_app_settings() -> anyhow::Result<AppSettings> {
 }
 
 pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
-    let config_path = get_settings_path()?;
+    save_app_settings_to(&get_settings_path()?, settings)
+}
+
+fn save_app_settings_to(config_path: &Path, settings: &AppSettings) -> anyhow::Result<()> {
     let temp_path = config_path.with_extension("yaml.tmp");
 
     let config = File::options()
@@ -408,18 +416,17 @@ pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
 
     serde_yaml::to_writer(&mut config, settings).context("failed to serialize config")?;
     config.flush().context("failed to flush app config")?;
-    config
-        .get_ref()
-        .sync_all()
-        .context("failed to sync app config")?;
     drop(config);
 
-    std::fs::rename(&temp_path, &config_path).with_context(|| {
-        format!(
-            "failed to replace app config at {}",
-            config_path.to_string_lossy()
-        )
-    })?;
+    if let Err(error) = std::fs::rename(&temp_path, config_path) {
+        let _ = std::fs::remove_file(&temp_path);
+        return Err(error).with_context(|| {
+            format!(
+                "failed to replace app config at {}",
+                config_path.to_string_lossy()
+            )
+        });
+    }
 
     log::debug!("Saved app config.");
     Ok(())
@@ -429,6 +436,7 @@ pub fn save_app_settings(settings: &AppSettings) -> anyhow::Result<()> {
 mod test {
     use super::{
         config_is_outdated,
+        save_app_settings_to,
         AppSettings,
     };
 
@@ -469,5 +477,23 @@ mod test {
         let legacy = format!("{current}unknown_option: 1\n");
         let settings: AppSettings = serde_yaml::from_str(&legacy).unwrap();
         assert!(config_is_outdated(&legacy, &settings));
+    }
+
+    #[test]
+    fn a_saved_config_reads_back_and_leaves_no_temp_file() {
+        let dir = std::env::temp_dir().join("valthrun-config-test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let settings: AppSettings = serde_yaml::from_str("").unwrap();
+        let path = dir.join("config.yaml");
+        save_app_settings_to(&path, &settings).unwrap();
+
+        let raw = std::fs::read_to_string(&path).unwrap();
+        let loaded: AppSettings = serde_yaml::from_str(&raw).unwrap();
+        assert!(!config_is_outdated(&raw, &loaded));
+        assert!(!path.with_extension("yaml.tmp").exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
