@@ -9,7 +9,8 @@
         "jsx": "react",
         "allowJs": true,
         "moduleResolution": "node",
-        "lib": ["DOM", "DOM.Iterable"]
+        "lib": ["DOM", "DOM.Iterable"],
+        "skipLibCheck": true
     },
     "include": ["src"]
 }

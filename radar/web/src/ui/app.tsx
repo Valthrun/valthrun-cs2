@@ -5,7 +5,7 @@ import "@fontsource/roboto/500.css";
 import "@fontsource/roboto/700.css";
 import "./app.scss";
 import { ThemeProvider } from "@emotion/react";
-import { Box, createTheme, CssBaseline } from "@mui/material";
+import { Box, CssBaseline } from "@mui/material";
 import { Provider as StateProvider } from "react-redux";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { RecoilRoot } from "recoil";
@@ -14,12 +14,7 @@ import PageMain from "./pages/main";
 import PageSession from "./pages/session/[id]";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { DocumentFocusStateProvider } from "./components/container/document-focus-state";
-
-const theme = createTheme({
-    palette: {
-        mode: "dark",
-    },
-});
+import { appTheme } from "./theme";
 
 export const queryClient = new QueryClient();
 
@@ -28,7 +23,7 @@ export const App = React.memo(() => {
         <React.Fragment>
             <StateProvider store={appStore}>
                 <RecoilRoot>
-                    <ThemeProvider theme={theme}>
+                    <ThemeProvider theme={appTheme}>
                         <CssBaseline />
                         <DocumentFocusStateProvider>
                             <QueryClientProvider client={queryClient}>

@@ -105,12 +105,17 @@ export default React.memo((props: { state: PlantedC4State }) => {
         <Paper
             variant="outlined"
             sx={{
-                width: "12em",
-                height: "3em",
+                width: "11em",
+                height: "2.6em",
 
                 position: "relative",
                 overflow: "hidden",
                 opacity: bombDetailsOpacity,
+
+                borderRadius: 0,
+                borderColor: "var(--panel-border)",
+                backgroundColor: "var(--panel-bg)",
+                backdropFilter: "blur(10px)",
             }}
         >
             <Box
@@ -134,8 +139,8 @@ export default React.memo((props: { state: PlantedC4State }) => {
                     },
                 }}
             >
-                <Icon width="2em" height="2em" fill={textColor} />
-                <Typography variant="h6" sx={{ marginLeft: "auto", marginRight: "auto", color: textColor }}>
+                <Icon width="1.6em" height="1.6em" fill={textColor} />
+                <Typography variant="subtitle1" sx={{ marginLeft: "auto", marginRight: "auto", color: textColor }}>
                     {text}
                 </Typography>
             </Box>

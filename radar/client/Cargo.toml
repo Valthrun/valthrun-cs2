@@ -16,6 +16,7 @@ tokio-util = { version = "0.7.10", features = ["codec"] }
 cs2-schema-generated = { path = "../../cs2-schema/generated" }
 cs2-schema-cutl = { path = "../../cs2-schema/cutl" }
 utils-state = { path = "../../utils/state" }
+raw_struct = { workspace = true }
 tokio-tungstenite = { version = "0.20.1", features = [
     "rustls-tls-native-roots",
     "handshake",
