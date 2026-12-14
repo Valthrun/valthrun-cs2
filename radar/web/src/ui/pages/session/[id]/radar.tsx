@@ -18,7 +18,7 @@ import { shallowEqual } from "../../../utils/compare";
 import { AssetIcon, getRadarIcon, GunIcon } from "../../../utils/assets";
 import { PlayerList, kPlayerListLaneWidth } from "./player-list";
 import { useGrenadeArea } from "./grenade-area";
-import { grenadeRenderPriority, isFireEffect, isSmokeEffect } from "./grenade-view-model";
+import { grenadeRenderPriority, isFireEffect, isSmokeEffect, kLingeringGrenadeMs, LingeringGrenade, updateLingeringGrenades } from "./grenade-view-model";
 import { healthColor } from "./player-view-model";
 import { buildRadarCssVariables, kGrenadeRadiusWorld } from "./radar-css";
 import { useRadarState } from "./use-radar-state";
@@ -1131,7 +1131,10 @@ const MapDroppedUtilityLine = React.memo((props: { entityId: number }) => {
 const MapGrenadeCircle = React.memo((props: { entityId: number; level: string }) => {
     const info = useRadarState(React.useCallback(state => {
         const entry = (state.grenades ?? []).find(entry => entry.entityId === props.entityId);
-        return entry ? { kind: entry.kind, position: entry.position } : null;
+        if (!entry) {
+            return null;
+        }
+        return { kind: entry.kind, x: entry.position[0], y: entry.position[1], z: entry.position[2] };
     }, [props.entityId]));
 
     if (!info) {
@@ -1143,7 +1146,7 @@ const MapGrenadeCircle = React.memo((props: { entityId: number; level: string })
             entityId={props.entityId}
             level={props.level}
             kind={info.kind}
-            position={info.position}
+            position={[info.x, info.y, info.z]}
         />
     );
 });
@@ -1243,19 +1246,10 @@ const MapGrenadeEffect = React.memo((props: {
     );
 });
 
-type LingeringGrenade = {
-    entityId: number;
-    kind: RadarGrenadeKind;
-    position: [number, number, number];
-    expiresAt: number;
-};
-
-const kLingeringGrenadeMs = 700;
-
 const MapLingeringGrenades = React.memo((props: { level: string }) => {
     const map = useCurrentMap();
     const [lingering, setLingering] = React.useState<LingeringGrenade[]>([]);
-    const previous = React.useRef(new Map<number, RadarGrenade>());
+    const previous = React.useRef<RadarGrenade[]>([]);
 
     const current = useRadarState(React.useCallback(state => {
         if (!map) {
@@ -1269,34 +1263,14 @@ const MapLingeringGrenades = React.memo((props: { level: string }) => {
     }, [map, props.level]));
 
     React.useEffect(() => {
-        previous.current = new Map();
+        previous.current = [];
         setLingering([]);
     }, [map, props.level]);
 
     React.useEffect(() => {
-        const currentMap = new Map(current.map(entry => [entry.entityId, entry]));
         const now = Date.now();
-        const removed: LingeringGrenade[] = [];
-
-        previous.current.forEach((entry, entityId) => {
-            if (!currentMap.has(entityId)) {
-                removed.push({
-                    entityId,
-                    kind: entry.kind,
-                    position: entry.position,
-                    expiresAt: now + kLingeringGrenadeMs,
-                });
-            }
-        });
-        previous.current = currentMap;
-
-        setLingering(list => {
-            const alive = list.filter(item => item.expiresAt > now);
-            if (removed.length === 0 && alive.length === list.length) {
-                return list;
-            }
-            return removed.length > 0 ? [...alive, ...removed] : alive;
-        });
+        setLingering(list => updateLingeringGrenades(list, previous.current, current, now));
+        previous.current = current;
 
         const timer = setTimeout(() => {
             setLingering(list => list.filter(item => item.expiresAt > Date.now()));
