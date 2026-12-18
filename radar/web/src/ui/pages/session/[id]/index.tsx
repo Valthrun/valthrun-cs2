@@ -1,4 +1,4 @@
-import { Box, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import * as React from "react";
 import { useParams } from "react-router-dom";
 import { SubscriberClientProvider, useSubscriberClient } from "../../../components/connection";
@@ -82,37 +82,23 @@ const ClientStateNew = React.memo(() => {
     }
 
     if (!sessionId) {
-        return <StatusLine color="error.main">! missing session id in url</StatusLine>;
+        return <Alert severity={"error"}>Missing session id in URL</Alert>;
     }
 
     return null;
 });
 
-const StatusLine = React.memo((props: { color?: string, children: React.ReactNode }) => (
-    <Box sx={{ alignSelf: "center", px: 2 }}>
-        <Typography
-            sx={{
-                fontSize: 12.5,
-                color: props.color ?? "text.primary",
-                textAlign: "center",
-                whiteSpace: "pre-wrap",
-            }}
-        >
-            {props.children}
-        </Typography>
-    </Box>
-));
-
 const ClientStateConnecting = React.memo(() => {
     const { state } = useSubscriberClientState();
     if (state !== "connecting") {
-        return null;
+        return;
     }
 
     return (
-        <StatusLine>
-            <Box component="span" sx={{ color: "primary.main" }}>&gt;</Box> connecting_
-        </StatusLine>
+        <Box sx={{ alignSelf: "center" }}>
+            <CircularProgress />
+            <Typography>Connecting</Typography>
+        </Box>
     );
 });
 
@@ -123,10 +109,10 @@ const ClientStateFailed = React.memo(() => {
     }
 
     return (
-        <StatusLine color="error.main">
-            ! connection error{"\n"}
-            <Box component="span" sx={{ color: "text.secondary" }}>{state.reason}</Box>
-        </StatusLine>
+        <Box sx={{ alignSelf: "center" }}>
+            <Typography>Connection Error</Typography>
+            <Typography>{state.reason}</Typography>
+        </Box>
     );
 });
 
@@ -137,9 +123,9 @@ const ClientStateDisconnected = React.memo(() => {
     }
 
     return (
-        <StatusLine>
-            <Box component="span" sx={{ color: "primary.main" }}>&gt;</Box> session closed
-        </StatusLine>
+        <Box sx={{ alignSelf: "center" }}>
+            <Typography>Session has been closed</Typography>
+        </Box>
     );
 });
 

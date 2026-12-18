@@ -1,4 +1,5 @@
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Add, CenterFocusStrong, Remove } from "@mui/icons-material";
+import { Box, Button, IconButton, Typography } from "@mui/material";
 import * as React from "react";
 import { useAppDispatch, useAppSelector } from "../../../state";
 import { updateRadarSettings } from "../../../state/radar-settings";
@@ -6,27 +7,6 @@ import { updateRadarSettings } from "../../../state/radar-settings";
 const clampScale = (value: number): number => {
     return Math.min(4, Math.max(0.1, Math.round(value * 10) / 10));
 };
-
-const ZoomButton = React.memo((props: {
-    title: string;
-    onClick: () => void;
-    children: React.ReactNode;
-}) => (
-    <ButtonBase
-        title={props.title}
-        onClick={props.onClick}
-        sx={{
-            minWidth: 22,
-            px: 0.6,
-            py: 0.2,
-            fontSize: 11,
-            color: "text.secondary",
-            "&:hover": { color: "primary.main", backgroundColor: "rgba(125, 249, 168, .08)" },
-        }}
-    >
-        {props.children}
-    </ButtonBase>
-));
 
 export const ZoomControl = React.memo(() => {
     const scale = useAppSelector(state => state.radarSettings.mapScale);
@@ -44,26 +24,34 @@ export const ZoomControl = React.memo(() => {
 
                 display: "flex",
                 alignItems: "center",
-                gap: 0.25,
-                px: 0.5,
-                py: 0.35,
+                gap: .25,
+                p: .4,
+                pl: .75,
+                pr: .4,
 
                 borderRadius: 0,
                 border: "1px solid",
                 borderColor: "var(--panel-border)",
                 backgroundColor: "var(--panel-bg)",
+                backdropFilter: "blur(10px)",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, .35)",
             }}
         >
-            <ZoomButton title="Zoom out" onClick={() => setScale(scale - 0.1)}>-</ZoomButton>
+            <IconButton size="small" title="Zoom out" onClick={() => setScale(scale - 0.1)}>
+                <Remove fontSize="inherit" />
+            </IconButton>
             <Typography
                 variant="caption"
-                sx={{ minWidth: 36, textAlign: "center", fontVariantNumeric: "tabular-nums" }}
+                sx={{ minWidth: 34, textAlign: "center", fontVariantNumeric: "tabular-nums" }}
             >
-                {scale.toFixed(1)}x
+                {scale.toFixed(1)}×
             </Typography>
-            <ZoomButton title="Zoom in" onClick={() => setScale(scale + 0.1)}>+</ZoomButton>
-            <ZoomButton
-                title="Reset zoom and margins"
+            <IconButton size="small" title="Zoom in" onClick={() => setScale(scale + 0.1)}>
+                <Add fontSize="inherit" />
+            </IconButton>
+            <Button
+                size="small"
+                startIcon={<CenterFocusStrong fontSize="inherit" />}
                 onClick={() => dispatch(updateRadarSettings({
                     mapScale: 1,
                     mapMarginLeft: 0,
@@ -71,9 +59,10 @@ export const ZoomControl = React.memo(() => {
                     mapMarginTop: 0,
                     mapMarginBottom: 0,
                 }))}
+                sx={{ minWidth: 0, px: .9, fontSize: 11 }}
             >
-                [fit]
-            </ZoomButton>
+                Fit
+            </Button>
         </Box>
     );
 });

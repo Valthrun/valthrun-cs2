@@ -115,6 +115,7 @@ export default React.memo((props: { state: PlantedC4State }) => {
                 borderRadius: 0,
                 borderColor: "var(--panel-border)",
                 backgroundColor: "var(--panel-bg)",
+                backdropFilter: "blur(10px)",
             }}
         >
             <Box
