@@ -98,18 +98,7 @@ enum WeaponScan {
 }
 
 fn item_slot_for(weapon_id: WeaponId) -> RadarItemSlot {
-    const SECONDARY_IDS: &[u16] = &[
-        1,
-        2,
-        3,
-        4,
-        30,
-        32,
-        36,
-        61,
-        63,
-        64,
-    ];
+    const SECONDARY_IDS: &[u16] = &[1, 2, 3, 4, 30, 32, 36, 61, 63, 64];
 
     match weapon_id {
         WeaponId::C4 => return RadarItemSlot::Bomb,
