@@ -12,6 +12,10 @@ impl RadarGenerator for DummyRadarGenerator {
             planted_c4: None,
             player_pawns: Vec::new(),
             local_controller_entity_id: None,
+
+            players: Vec::new(),
+            dropped_weapons: Vec::new(),
+            grenades: Vec::new(),
         };
         Ok(state)
     }

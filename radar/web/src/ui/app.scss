@@ -4,3 +4,282 @@
     height: 100vh;
     width: 100vw;
 }
+
+.radar-smoke {
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(circle at 32% 34%, rgba(236, 240, 248, .38), rgba(190, 196, 208, .16) 44%, transparent 70%),
+        radial-gradient(circle at 66% 62%, rgba(222, 228, 238, .30), transparent 64%),
+        radial-gradient(circle at 50% 50%, rgba(170, 178, 192, .20), transparent 74%);
+    filter: blur(6px);
+    opacity: .75;
+
+    animation: radar-smoke-pulse 4.5s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+}
+
+.radar-smoke::after {
+    content: "";
+    position: absolute;
+    inset: 14%;
+
+    background: radial-gradient(circle at 60% 40%, rgba(245, 247, 252, .30), transparent 66%);
+    filter: blur(7px);
+
+    animation: radar-smoke-pulse 3.2s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes radar-smoke-pulse {
+    from {
+        scale: .92;
+        opacity: .55;
+    }
+    to {
+        scale: 1.05;
+        opacity: .82;
+    }
+}
+
+.radar-fire-spread {
+    position: absolute;
+    inset: 0;
+
+    animation: radar-fire-spread 1.6s ease-out both;
+    will-change: transform, opacity;
+}
+
+.radar-fire {
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(circle at 20% 80%, rgba(255, 210, 40, .55), transparent 42%),
+        radial-gradient(circle at 80% 25%, rgba(255, 90, 0, .60), transparent 50%),
+        radial-gradient(circle at 50% 60%, rgba(255, 45, 0, .50), transparent 70%),
+        linear-gradient(135deg, rgba(200, 20, 20, .45), rgba(250, 90, 10, .38));
+    filter: blur(3px) saturate(1.1);
+
+    animation: radar-fire-flicker 1.3s ease-in-out infinite alternate;
+    will-change: filter, opacity;
+}
+
+.radar-fire::before,
+.radar-fire::after {
+    content: "";
+    position: absolute;
+    bottom: 8%;
+    width: 32%;
+    height: 55%;
+
+    background: radial-gradient(ellipse at 50% 85%, rgba(255, 230, 120, .65), rgba(255, 100, 0, .35) 45%, transparent 72%);
+    filter: blur(4px);
+    transform-origin: 50% 100%;
+    animation: radar-flame 1.4s ease-in-out infinite alternate;
+}
+
+.radar-fire::before {
+    left: 8%;
+}
+
+.radar-fire::after {
+    right: 8%;
+    animation-delay: -.55s;
+}
+
+@keyframes radar-fire-spread {
+    from {
+        scale: .60;
+        opacity: 0;
+    }
+    to {
+        scale: 1;
+        opacity: 1;
+    }
+}
+
+@keyframes radar-fire-flicker {
+    from {
+        filter: blur(3px) saturate(1.05) brightness(.92);
+        opacity: .72;
+    }
+    to {
+        filter: blur(4px) saturate(1.18) brightness(1.18);
+        opacity: .95;
+    }
+}
+
+@keyframes radar-flame {
+    from {
+        transform: scaleY(.80) rotate(-7deg);
+        opacity: .55;
+    }
+    to {
+        transform: scaleY(1.15) rotate(6deg);
+        opacity: .90;
+    }
+}
+
+.radar-he-area {
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(circle, rgba(255, 213, 0, .34), rgba(255, 120, 0, .16) 48%, transparent 74%);
+
+    animation: radar-he-glow 1.2s ease-in-out infinite alternate;
+    will-change: opacity;
+}
+
+.radar-he-area::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 213, 0, .60);
+
+    animation: radar-he-ring 1.4s ease-out infinite;
+}
+
+@keyframes radar-he-glow {
+    from { opacity: .55; }
+    to { opacity: .90; }
+}
+
+@keyframes radar-he-ring {
+    from {
+        scale: .35;
+        opacity: .80;
+    }
+    to {
+        scale: 1;
+        opacity: 0;
+    }
+}
+
+.radar-flash-area {
+    position: absolute;
+    inset: 0;
+
+    background:
+        radial-gradient(circle, rgba(255, 255, 255, .60), rgba(120, 200, 255, .32) 38%, transparent 72%),
+        conic-gradient(from 0deg, rgba(255, 255, 255, .20) 0 8deg, transparent 8deg 45deg);
+
+    animation: radar-flash-pulse 1s ease-in-out infinite alternate;
+    will-change: transform, opacity, filter;
+}
+
+.radar-flash-area::before {
+    content: "";
+    position: absolute;
+    inset: 36%;
+    border-radius: 50%;
+
+    background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(180, 230, 255, .50) 45%, transparent 72%);
+    filter: blur(2px);
+
+    animation: radar-flash-core .9s ease-in-out infinite alternate;
+}
+
+.radar-flash-area::after {
+    content: "";
+    position: absolute;
+    inset: 10%;
+    border-radius: 50%;
+    border: 1px solid rgba(160, 220, 255, .55);
+
+    animation: radar-flash-ring 1.2s ease-out infinite;
+}
+
+@keyframes radar-flash-pulse {
+    from {
+        opacity: .35;
+        scale: .88;
+        filter: brightness(1);
+    }
+    to {
+        opacity: .85;
+        scale: 1.03;
+        filter: brightness(1.6);
+    }
+}
+
+@keyframes radar-flash-ring {
+    from {
+        scale: .40;
+        opacity: .80;
+    }
+    to {
+        scale: 1;
+        opacity: 0;
+    }
+}
+
+@keyframes radar-flash-core {
+    from {
+        scale: .80;
+        opacity: .45;
+    }
+    to {
+        scale: 1.15;
+        opacity: 1;
+    }
+}
+
+.radar-decoy-area {
+    position: absolute;
+    inset: 0;
+
+    background: radial-gradient(circle, rgba(190, 196, 208, .26), transparent 70%);
+
+    animation: radar-decoy-glow 1.8s ease-in-out infinite alternate;
+    will-change: opacity;
+}
+
+.radar-decoy-area::before,
+.radar-decoy-area::after {
+    content: "";
+    position: absolute;
+    inset: 16%;
+    border-radius: 50%;
+    border: 1px solid rgba(190, 196, 208, .60);
+
+    animation: radar-decoy-ring 2s ease-out infinite;
+}
+
+.radar-decoy-area::after {
+    animation-delay: -1s;
+}
+
+@keyframes radar-decoy-glow {
+    from { opacity: .50; }
+    to { opacity: .85; }
+}
+
+@keyframes radar-decoy-ring {
+    from {
+        scale: .40;
+        opacity: .75;
+    }
+    to {
+        scale: 1;
+        opacity: 0;
+    }
+}
+
+.radar-reduce-motion .radar-smoke,
+.radar-reduce-motion .radar-smoke::after,
+.radar-reduce-motion .radar-fire-spread,
+.radar-reduce-motion .radar-fire,
+.radar-reduce-motion .radar-fire::before,
+.radar-reduce-motion .radar-fire::after,
+.radar-reduce-motion .radar-he-area,
+.radar-reduce-motion .radar-he-area::after,
+.radar-reduce-motion .radar-flash-area,
+.radar-reduce-motion .radar-flash-area::before,
+.radar-reduce-motion .radar-flash-area::after,
+.radar-reduce-motion .radar-decoy-area,
+.radar-reduce-motion .radar-decoy-area::before,
+.radar-reduce-motion .radar-decoy-area::after {
+    animation: none;
+}

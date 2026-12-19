@@ -5,7 +5,9 @@
     "license": "MIT",
     "scripts": {
         "start:dev": "webpack serve",
-        "build": "webpack build"
+        "build": "webpack build",
+        "type-check": "tsc --noEmit",
+        "lint": "eslint src"
     },
     "dependencies": {
         "@emotion/react": "^11.11.1",
@@ -50,6 +52,7 @@
         "eslint": "^8.56.0",
         "eslint-config-prettier": "^9.1.0",
         "eslint-plugin-prettier": "^5.1.2",
+        "eslint-plugin-sonarjs": "^0.25.1",
         "file-loader": "^6.2.0",
         "prettier": "^3.1.1",
         "sass": "^1.69.5",

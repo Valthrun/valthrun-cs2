@@ -5,7 +5,7 @@ module.exports = {
         project: "tsconfig.json",
         sourceType: "module",
     },
-    plugins: ["@typescript-eslint/eslint-plugin"],
+    plugins: ["@typescript-eslint/eslint-plugin", "sonarjs"],
     extends: ["plugin:@typescript-eslint/recommended", "plugin:prettier/recommended"],
     env: {
         node: true,
@@ -14,6 +14,8 @@ module.exports = {
     ignorePatterns: [".eslintrc.js", "**/dist/", "**/node_modules/", "src/backend/definitions.ts"],
     rules: {
         "prettier/prettier": 0,
+        "complexity": ["warn", 8],
+        "sonarjs/cognitive-complexity": ["warn", 8],
         "@typescript-eslint/interface-name-prefix": "off",
         "@typescript-eslint/explicit-function-return-type": "off",
         "@typescript-eslint/explicit-module-boundary-types": "off",

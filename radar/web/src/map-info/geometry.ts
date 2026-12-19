@@ -3,13 +3,6 @@ import { LoadedMap, MapVolume } from "./index";
 
 export type MapPosition = { left: number, top: number };
 
-/*
- * A map's radar levels. Most maps only have vertical levels (default / lower).
- * Maps like rush_001 are made of many separate rooms, each with its own radar
- * image and coordinate transform, so a level can also be a named volume.
- */
-
-/* Rush only has one room active per round, so remember it to avoid scanning. */
 let currentVolumeName: string | null = null;
 
 export const resetMapVolumeCache = (): void => {
@@ -21,7 +14,6 @@ const findVolume = (map: LoadedMap, position: [number, number, number]): MapVolu
         return null;
     }
 
-    /* One room is active at a time, so the last one is the best first guess. */
     if (currentVolumeName) {
         const previous = map.volumes.find(volume => volume.name === currentVolumeName);
         if (previous && containsVolume(previous, position)) {
@@ -56,11 +48,6 @@ export const getMapLevel = (map: LoadedMap, position: [F32, F32, F32]): string =
 
 export const getMapPosition = (map: LoadedMap, position: [number, number, number]): [number, number] => {
     const volume = map.volumes.length > 0 ? findVolume(map, position) : null;
-    /*
-     * The world extent of the image is scale * its pixel width. Official maps
-     * use a 1024px overview, RadGen-generated maps often use 2048px, and their
-     * scale is per-pixel for that image.
-     */
     const mapSize = (volume?.scale ?? map.scale) * (volume ? 1024 : map.imageWidth);
 
     return [
@@ -69,7 +56,12 @@ export const getMapPosition = (map: LoadedMap, position: [number, number, number
     ];
 };
 
-/** The image for a level, which is a volume image on rush maps and a style otherwise. */
+export const getMapRadiusPercent = (map: LoadedMap, position: [number, number, number], radiusWorld: number): number => {
+    const volume = map.volumes.length > 0 ? findVolume(map, position) : null;
+    const mapSize = (volume?.scale ?? map.scale) * (volume ? 1024 : map.imageWidth);
+    return radiusWorld * 100 / mapSize;
+};
+
 export const getMapLevelImage = (map: LoadedMap, styleName: string, level: string): string | undefined => {
     const volume = map.volumes.find(volume => volume.name === level);
     if (volume) {
@@ -80,10 +72,6 @@ export const getMapLevelImage = (map: LoadedMap, styleName: string, level: strin
     return style?.map[level as keyof typeof style.map];
 };
 
-/*
- * For a two-level map, returns the level the player is not on and whether that
- * level is above the player's. Used to draw the other floor as a dimmed overlay.
- */
 export const getOtherVerticalLevel = (
     map: LoadedMap,
     currentLevel: string,
@@ -102,7 +90,6 @@ export const getOtherVerticalLevel = (
         return null;
     }
 
-    /* The other level is above when its altitude range sits higher than the current one. */
     const isAbove = other.altitudeMin >= current.altitudeMax || other.altitudeMin > current.altitudeMin;
     return { level: other.name, isAbove };
 };

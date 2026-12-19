@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { persistReducer } from "redux-persist";
 import { kReduxPersistLocalStorage } from "./storage";
+import { kDefaultTintCT, kDefaultTintDead, kDefaultTintOwn, kDefaultTintT } from "./tint";
 
 export type RadarSettingsState = {
     dialogOpen: boolean;
@@ -29,6 +30,35 @@ export type RadarSettingsState = {
 
     showLevelOverlap: boolean;
     levelOverlapOpacity: number;
+
+    centerOnLocal: boolean;
+
+    rotateWithLocal: boolean;
+
+    showPlayerList: boolean;
+    showDroppedWeapons: boolean;
+    showGrenades: boolean;
+    showC4: boolean;
+
+    showEnemies: boolean;
+    showTeammates: boolean;
+    showViewCones: boolean;
+    showViewLines: boolean;
+    showUtilityLines: boolean;
+    showDroppedUtilityLines: boolean;
+    showMapNames: boolean;
+    showMapHealth: boolean;
+    showMapWeapons: boolean;
+    showMapArmor: boolean;
+    spottedOnly: boolean;
+
+    effectMode: "map-aware" | "fast";
+
+    colorDotDead: string;
+
+    density: "compact" | "comfortable";
+    highContrast: boolean;
+    reduceMotion: boolean;
 };
 
 export const kDefaultRadarSettings: RadarSettingsState = {
@@ -48,9 +78,9 @@ export const kDefaultRadarSettings: RadarSettingsState = {
     mapMarginRight: 0,
     mapMarginBottom: 0,
 
-    colorDotCT: "#0007ff",
-    colorDotT: "#ffc933",
-    colorDotOwn: "#e91e63",
+    colorDotCT: kDefaultTintCT,
+    colorDotT: kDefaultTintT,
+    colorDotOwn: kDefaultTintOwn,
 
     showDotOwn: true,
     disablePadding: false,
@@ -58,6 +88,34 @@ export const kDefaultRadarSettings: RadarSettingsState = {
 
     showLevelOverlap: false,
     levelOverlapOpacity: 0.3,
+
+    centerOnLocal: false,
+    rotateWithLocal: false,
+
+    showPlayerList: true,
+    showDroppedWeapons: true,
+    showGrenades: true,
+    showC4: true,
+
+    showEnemies: true,
+    showTeammates: true,
+    showViewCones: true,
+    showViewLines: true,
+    showUtilityLines: true,
+    showDroppedUtilityLines: true,
+    showMapNames: true,
+    showMapHealth: true,
+    showMapWeapons: true,
+    showMapArmor: true,
+    spottedOnly: false,
+
+    effectMode: "map-aware",
+
+    colorDotDead: kDefaultTintDead,
+
+    density: "compact",
+    highContrast: false,
+    reduceMotion: false,
 };
 const slice = createSlice({
     name: "radar-settings",

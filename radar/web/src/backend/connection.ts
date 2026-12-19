@@ -66,7 +66,6 @@ export class SubscriberClient {
     private connection: WebSocket | null;
     private currentRadarState: RadarState | null;
 
-
     private commandHandler: { [T in S2CMessage["type"]]?: (payload: (S2CMessage & { type: T })["payload"]) => void } =
         {};
 
@@ -225,4 +224,8 @@ export const kDefaultRadarState: RadarState = {
 
     c4Entities: [],
     plantedC4: null,
+
+    players: [],
+    droppedWeapons: [],
+    grenades: [],
 };

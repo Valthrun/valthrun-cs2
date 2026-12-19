@@ -1,15 +1,10 @@
-import { Settings as IconSettings } from "@mui/icons-material";
-import { Alert, Box, CircularProgress, IconButton, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import * as React from "react";
 import { useParams } from "react-router-dom";
-import { kDefaultRadarState } from "../../../../backend/connection";
-import { RadarState } from "../../../../backend/definitions";
-import { useAppDispatch } from "../../../../state";
-import { updateRadarSettings } from "../../../../state/radar-settings";
 import { SubscriberClientProvider, useSubscriberClient } from "../../../components/connection";
+import { SessionHeader } from "../../../components/layout/session-header";
 import ModalSettings from "./modal-settings";
 import { RadarRenderer } from "./radar";
-import { useDocumentFocusState } from "../../../components/container/document-focus-state";
 
 const kServerUrl: string | null = process.env.SERVER_URL;
 const getEndpointUrl = () => {
@@ -57,22 +52,8 @@ export default React.memo(() => {
                 <ClientStateFailed />
                 <ClientStateConnected />
                 <ClientStateDisconnected />
-                <ModalSettings />
             </SubscriberClientProvider>
-            <Box sx={{ position: "absolute", top: 0, right: 0, pt: 2, pr: 2 }}>
-                <ButtonToggleSettings />
-            </Box>
         </Box>
-    );
-});
-
-const ButtonToggleSettings = React.memo(() => {
-    const dispatch = useAppDispatch();
-    const hasFocus = useDocumentFocusState();
-    return (
-        <IconButton onClick={() => dispatch(updateRadarSettings({ dialogOpen: true }))} sx={{ zIndex: 1, opacity: hasFocus ? 1 : 0, transition: ".1s ease-in-out" }}>
-            <IconSettings />
-        </IconButton>
     );
 });
 
@@ -149,7 +130,6 @@ const ClientStateDisconnected = React.memo(() => {
 });
 
 const ClientStateConnected = React.memo(() => {
-    const client = useSubscriberClient();
     const state = useSubscriberClientState();
 
     if (state.state !== "connected") {
@@ -159,15 +139,18 @@ const ClientStateConnected = React.memo(() => {
     return (
         <Box
             sx={{
-                alignSelf: "center",
                 height: "100%",
                 width: "100%",
                 display: "flex",
                 flexDirection: "column",
-                justifyContent: "center",
+                minHeight: 0,
             }}
         >
-            <RadarRenderer />
+            <SessionHeader />
+            <Box sx={{ flex: 1, minHeight: 0, position: "relative" }}>
+                <RadarRenderer />
+            </Box>
+            <ModalSettings />
         </Box>
     );
 });

@@ -31,8 +31,20 @@ module.exports = {
             },
             {
                 test: /\.svg$/i,
-                issuer: /\.[jt]sx?$/,
-                use: ["@svgr/webpack"],
+                include: path.resolve(__dirname, "src"),
+                use: [
+                    {
+                        loader: "@svgr/webpack",
+                        options: {
+                            svgoConfig: {
+                                plugins: [
+                                    { name: "preset-default", params: { overrides: { removeViewBox: false } } },
+                                    "removeDimensions",
+                                ],
+                            },
+                        },
+                    },
+                ],
             },
             {
                 test: /\.(png|jpe?g|gif|jp2|webp)$/,
@@ -42,7 +54,6 @@ module.exports = {
                 },
             },
             {
-                /* Map overview data (resource/overviews/*.txt) is inlined as a string. */
                 test: /\.txt$/,
                 type: "asset/source",
             },

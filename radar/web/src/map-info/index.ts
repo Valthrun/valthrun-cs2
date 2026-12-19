@@ -1,11 +1,4 @@
-/*
- * Finding Maps Source
- * Find Counter-Strike Global Offensive\game\csgo\pak01_dir.vpk
- * Open with Source Viewer ( https://github.com/ValveResourceFormat/ValveResourceFormat )
- * Locate resource/overviews / Locate panorama/images/overheadmaps
- * */
 import { KeyValuesNode, parseKeyValues } from "./key-values";
-
 
 export type VerticalSection = {
     name: "default" | "lower",
@@ -31,7 +24,6 @@ export type MapVolume = {
     image: string,
     lowerImage?: string,
 
-    /* Tight world-space bounds of the room content. */
     worldMinX: number,
     worldMaxX: number,
     worldMinY: number,
@@ -46,7 +38,6 @@ export type LoadedMap = {
     pos_y: number,
     scale: number,
 
-    /* Pixel width of the official radar image; the world extent is scale * imageWidth. */
     imageWidth: number,
 
     verticalSections: VerticalSection[],
@@ -54,7 +45,6 @@ export type LoadedMap = {
     volumes: MapVolume[]
 };
 
-/* Map coordinates and radar images are discovered from the layout */
 const kMapImageContext = import.meta.webpackContext(".", {
     recursive: true,
     regExp: /^\.\/[^/]+\/[^/]+\/map_[a-z0-9_]+\.png$/,
@@ -73,7 +63,6 @@ const kVolumeBoundsContext = import.meta.webpackContext(".", {
     mode: "sync",
 });
 
-/** Turns a map folder name such as "de_dust2" into a display name such as "Dust2". */
 const displayNameFromMapName = (mapName: string): string => {
     const suffix = mapName.split("_").slice(1).join(" ");
     const base = suffix.length > 0 ? suffix : mapName;
@@ -90,6 +79,8 @@ type ImageGroups = {
     styles: Record<string, { default?: string, lower?: string }>,
     volumes: Record<string, string>,
 };
+
+const kStyleImageNames = new Set(["default", "simple"]);
 
 const buildMapImages = (): Record<string, ImageGroups> => {
     const images: Record<string, ImageGroups> = {};
@@ -114,7 +105,7 @@ const buildMapImages = (): Record<string, ImageGroups> => {
             isLower = true;
         }
 
-        if (name === "default" || name === "simple") {
+        if (kStyleImageNames.has(name)) {
             const style = groups.styles[name] ?? (groups.styles[name] = {});
             if (isLower) {
                 style.lower = url;
@@ -137,12 +128,6 @@ for (const request of kVolumeBoundsContext.keys()) {
     kVolumeBounds[segments[segments.length - 2]] = unwrapDefault(kVolumeBoundsContext(request));
 }
 
-/*
- * The world extent of a radar image is scale * its pixel width. Official maps
- * use a 1024px overview while RadGen-generated maps often use 2048px, and
- * scale is per pixel of that image. The width is read from the image itself so
- * swapping or adding a radar image needs no generated metadata.
- */
 const kDefaultImageWidth = 1024;
 const probeImageWidth = (url: string | undefined): Promise<number> => {
     return new Promise((resolve) => {
@@ -201,11 +186,6 @@ const buildVerticalSections = (overview: KeyValuesNode): VerticalSection[] => {
         return [{ name: "default", altitudeMax: 10000, altitudeMin: -10000 }];
     }
 
-    /*
-     * The UI only has two level slots (default and lower). Maps name their
-     * sections differently (nuke "lower", boulder "higher1"), so assign by
-     * order rather than by name.
-     */
     if (raw.length > 2) {
         console.warn(`Overview has ${raw.length} vertical sections; only the first two are used.`);
     }
@@ -253,17 +233,21 @@ const buildVolumes = (overview: KeyValuesNode, mapImages: ImageGroups | undefine
     return volumes;
 };
 
+const kStyleDefinitions: { name: string, key: string }[] = [
+    { name: "Official", key: "default" },
+    { name: "SimpleRadar", key: "simple" },
+];
+
 const buildMapStyles = (mapImages: ImageGroups | undefined): MapStyle[] => {
     const styles: MapStyle[] = [];
     if (!mapImages) {
         return styles;
     }
 
-    const order = ["Official", "SimpleRadar"];
     const fallbackLower = mapImages.styles["default"]?.lower;
 
-    for (const styleName of order) {
-        const image = mapImages.styles[styleName === "Official" ? "default" : "simple"];
+    for (const definition of kStyleDefinitions) {
+        const image = mapImages.styles[definition.key];
         if (!image || !image.default) {
             continue;
         }
@@ -274,7 +258,7 @@ const buildMapStyles = (mapImages: ImageGroups | undefined): MapStyle[] => {
             map.lower = lower;
         }
 
-        styles.push({ name: styleName, map });
+        styles.push({ name: definition.name, map });
     }
 
     return styles;
@@ -338,7 +322,6 @@ const buildMapRegistry = (): Record<string, () => Promise<LoadedMap>> => {
 
 export const kRegisteredMaps: Record<string, () => Promise<LoadedMap>> = buildMapRegistry();
 
-/* Caches the in-flight/settled promise per map so repeated calls share one result. */
 const kMapCache: Record<string, Promise<LoadedMap>> = {};
 
 export const loadMap = async (name: string): Promise<LoadedMap | null> => {
